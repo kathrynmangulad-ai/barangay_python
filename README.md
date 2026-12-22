@@ -66,6 +66,27 @@ requires: a resident account with no linked record is refused.
 
 Demo accounts for a local copy holding invented data. Do not reuse them.
 
+## RBI Form C (DILG semestral monitoring report)
+
+**Management -> RBI Form C** prints the Revised 2024 monitoring report a barangay
+submits to the DILG C/MLGOO for encoding into BIS-BPS. Pick the semester and the
+year; a secretary gets their own barangay, an administrator picks one. The form is
+filed per barangay, so there is no municipal total.
+
+Every figure is counted from the records as of the last day of the semester
+(30 June or 31 December) - nothing is typed in by hand:
+
+* population by the 17 age brackets, male / female / total
+* total inhabitants, households and families
+* labour force and unemployed, from each resident's employment status
+* out-of-school children, 6-14 and 15-24: school age and not marked as a student
+* PWDs, OFWs, solo parents and IPs
+* civil status (single, married) and citizenship (Filipino, foreigner)
+* prepared by the signed-in secretary, submitted by the barangay's Punong Barangay
+
+If your DILG office defines out-of-school youth differently, that rule is the one
+to change: it is `rbi_counts()` in `app.py`.
+
 ## What each role sees
 
 | | admin | secretary | resident |

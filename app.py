@@ -321,11 +321,41 @@ def logout():
     return redirect(url_for("login"))
 
 
+# Columns added after the first release. Each one is added to an existing
+# brgy.db on startup if it is not there yet, so a copy seeded before these
+# existed keeps its data instead of needing a reseed.
+LATER_COLUMNS = [
+    ("resident", "employment_status", "TEXT NOT NULL DEFAULT ''"),
+    ("resident", "is_ofw", "INTEGER NOT NULL DEFAULT 0"),
+    ("resident", "is_solo_parent", "INTEGER NOT NULL DEFAULT 0"),
+    ("resident", "citizenship", "TEXT NOT NULL DEFAULT 'Filipino'"),
+    ("resident", "family_no", "TEXT NOT NULL DEFAULT ''"),
+]
+
+
+def migrate(conn):
+    """Add any missing later columns. Safe to run on every start."""
+    for table, column, decl in LATER_COLUMNS:
+        have = {r[1] for r in conn.execute(
+            "PRAGMA table_info(%s)" % table).fetchall()}
+        if column not in have:
+            conn.execute("ALTER TABLE %s ADD COLUMN %s %s"
+                         % (table, column, decl))
+    conn.commit()
+
+
+_migrated = False
+
+
 def db():
+    global _migrated
     if "db" not in g:
         g.db = sqlite3.connect(DB)
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
+        if not _migrated:
+            migrate(g.db)
+            _migrated = True
     return g.db
 
 
@@ -1815,6 +1845,159 @@ def reset_password():
                      token=token, error=error)
 
 
+# ------------------------------------------------- RBI Form C (DILG)
+# The semestral Monitoring Report every barangay submits to the DILG through
+# the C/MLGOO, for encoding into BIS-BPS. Computed live from the records; the
+# barangay fills in nothing by hand.
+
+RBI_BRACKETS = [
+    ("Under 5 Years Old", 0, 4),
+    ("5 - 9 Years Old", 5, 9),
+    ("10 - 14 Years Old", 10, 14),
+    ("15 - 19 Years Old", 15, 19),
+    ("20 - 24 Years Old", 20, 24),
+    ("25 - 29 Years Old", 25, 29),
+    ("30 - 34 Years Old", 30, 34),
+    ("35 - 39 Years Old", 35, 39),
+    ("40 - 44 Years Old", 40, 44),
+    ("45 - 49 Years Old", 45, 49),
+    ("50 - 54 Years Old", 50, 54),
+    ("55 - 59 Years Old", 55, 59),
+    ("60 - 64 Years Old", 60, 64),
+    ("65 - 69 Years Old", 65, 69),
+    ("70 - 74 Years Old", 70, 74),
+    ("75 - 79 Years Old", 75, 79),
+    ("80 Years Old and Above", 80, 200),
+]
+
+
+def semester_end(year, semester):
+    """Last day of the semester - the date the report speaks as of."""
+    return date(year, 6, 30) if semester == 1 else date(year, 12, 31)
+
+
+def age_on(birthdate, on):
+    """Whole years old on a given date."""
+    try:
+        b = date.fromisoformat(str(birthdate)[:10])
+    except ValueError:
+        return None
+    years = on.year - b.year
+    if (on.month, on.day) < (b.month, b.day):
+        years -= 1
+    return years
+
+
+def rbi_counts(rows, asof):
+    """Every male/female/total figure RBI Form C asks for."""
+    def cell():
+        return {"male": 0, "female": 0, "total": 0}
+
+    def add(c, sex):
+        c["male" if sex == "M" else "female"] += 1
+        c["total"] += 1
+
+    brackets = [dict(label=lbl, **cell()) for lbl, _, _ in RBI_BRACKETS]
+    ind = {k: cell() for k in (
+        "labor_force", "unemployed", "osy_6_14", "osy_15_24", "pwd", "ofw",
+        "solo_parent", "ip", "single", "married", "filipino", "foreigner")}
+
+    for r in rows:
+        sex = r["sex"]
+        age = age_on(r["birthdate"], asof)
+        if age is None or age < 0:
+            continue
+        for i, (_, lo, hi) in enumerate(RBI_BRACKETS):
+            if lo <= age <= hi:
+                add(brackets[i], sex)
+                break
+
+        emp = (r["employment_status"] or "").strip()
+        if emp in ("employed", "unemployed"):
+            add(ind["labor_force"], sex)
+        if emp == "unemployed":
+            add(ind["unemployed"], sex)
+        if not r["is_student"]:
+            if 6 <= age <= 14:
+                add(ind["osy_6_14"], sex)
+            elif 15 <= age <= 24:
+                add(ind["osy_15_24"], sex)
+        if r["is_pwd"]:
+            add(ind["pwd"], sex)
+        if r["is_ofw"]:
+            add(ind["ofw"], sex)
+        if r["is_solo_parent"]:
+            add(ind["solo_parent"], sex)
+        if r["is_ip"]:
+            add(ind["ip"], sex)
+        civil = (r["civil_status"] or "").strip().lower()
+        if civil == "single":
+            add(ind["single"], sex)
+        elif civil == "married":
+            add(ind["married"], sex)
+        if (r["citizenship"] or "Filipino").strip().lower() == "foreigner":
+            add(ind["foreigner"], sex)
+        else:
+            add(ind["filipino"], sex)
+
+    return brackets, ind
+
+
+@app.route("/reports/rbi")
+@A.require_staff
+def rbi_form_c():
+    c = db()
+    today = date.today()
+    year = request.args.get("year", type=int) or today.year
+    semester = 2 if request.args.get("semester", type=int) == 2 else 1
+    if not request.args.get("semester") and today.month > 6:
+        semester = 2
+    asof = semester_end(year, semester)
+
+    bid = scope_bid()
+    if not bid:
+        # An administrator picks one; default to the first barangay, since the
+        # DILG form is filed per barangay, never as a municipal total.
+        bid = c.execute(
+            "SELECT id FROM barangay ORDER BY name LIMIT 1").fetchone()[0]
+    b = c.execute("SELECT * FROM barangay WHERE id = ?", (bid,)).fetchone()
+
+    rows = c.execute(
+        """SELECT sex, birthdate, civil_status, is_student, is_pwd, is_ip,
+                  employment_status, is_ofw, is_solo_parent, citizenship
+             FROM resident
+            WHERE barangay_id = ? AND archived = 0
+              AND (created_at = '' OR date(created_at) <= ?)""",
+        (bid, asof.isoformat())).fetchall()
+
+    brackets, ind = rbi_counts(rows, asof)
+    inhabitants = sum(x["total"] for x in brackets)
+
+    households = c.execute(
+        """SELECT COUNT(*) FROM household
+            WHERE barangay_id = ? AND deleted_at IS NULL
+              AND (created_at = '' OR date(created_at) <= ?)""",
+        (bid, asof.isoformat())).fetchone()[0]
+    families = c.execute(
+        """SELECT COUNT(*) FROM (
+             SELECT DISTINCT household_id, family_no FROM resident
+              WHERE barangay_id = ? AND archived = 0 AND household_id IS NOT NULL
+                AND (created_at = '' OR date(created_at) <= ?))""",
+        (bid, asof.isoformat())).fetchone()[0]
+
+    me = A.current_user()
+    barangays = c.execute("SELECT id, name FROM barangay ORDER BY name").fetchall() \
+        if me["role"] == "admin" else []
+
+    A.log_access(c, "rbi_form_c_viewed", "barangay", bid)
+    return render_template(
+        "rbi_form_c.html", b=b, brackets=brackets, ind=ind,
+        inhabitants=inhabitants, households=households, families=families,
+        year=year, semester=semester, asof=asof, barangays=barangays,
+        years=range(today.year, today.year - 6, -1),
+        prepared_by=(me["full_name"] or me["username"]))
+
+
 # ------------------------------------------------------- yearly snapshots
 @app.route("/yearly")
 @A.require_staff
@@ -2058,6 +2241,7 @@ def nav_groups():
             ("documents", "Document Requests", "file-text"),
             ("blotters", "Blotter Records", "clipboard"),
             ("yearly", "Yearly Snapshot", "trending-up"),
+            ("rbi_form_c", "RBI Form C", "file-text"),
         ],
     }
     if u["role"] == "admin":

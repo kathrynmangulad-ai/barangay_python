@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block body %}
+
+<div class="no-print">
+  <h1>RBI Form C &mdash; Monitoring Report</h1>
+  <p class="lede">The semestral report submitted to the DILG C/MLGOO, for encoding
+  into BIS&ndash;BPS. Every figure is counted from the barangay's own records as of
+  {{ asof.strftime('%d %B %Y') }}. Nothing here is typed in by hand.</p>
+
+  <form class="bar" method="get" style="margin-bottom:1rem">
+    {% if barangays %}
+    <label for="barangay_id">Barangay</label>
+    <select id="barangay_id" name="barangay_id">
+      {% for x in barangays %}
+      <option value="{{ x['id'] }}" {{ 'selected' if x['id'] == b['id'] }}>{{ x['name'] }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+
+    <label for="semester">Semester</label>
+    <select id="semester" name="semester">
+      <option value="1" {{ 'selected' if semester == 1 }}>1st (Jan&ndash;Jun)</option>
+      <option value="2" {{ 'selected' if semester == 2 }}>2nd (Jul&ndash;Dec)</option>
+    </select>
+
+    <label for="year">Year</label>
+    <select id="year" name="year">
+      {% for y in years %}<option value="{{ y }}" {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}
+    </select>
+
+    <button class="btn ghost" type="submit">View</button>
+    <button class="btn" type="button" onclick="window.print()">Print</button>
+  </form>
+</div>
+
+<div class="rbi-sheet">
+
+  <p class="rbi-code">RBI FORM C (Revised 2024)</p>
+
+  <div class="rbi-title">
+    <strong>MONITORING REPORT</strong><br>
+    for <u>&nbsp;{{ '1st' if semester == 1 else '2nd' }}&nbsp;</u>
+    Semester of CY <u>&nbsp;{{ year }}&nbsp;</u>
+  </div>
+
+  <table class="rbi-head">
+    <tr><td>REGION</td><td>:</td><td>II</td></tr>
+    <tr><td>PROVINCE</td><td>:</td><td>{{ b['province']|upper }}</td></tr>
+    <tr><td>CITY/MUNICIPALITY</td><td>:</td><td>{{ b['municipality']|upper }}</td></tr>
+    <tr><td>BARANGAY</td><td>:</td><td><strong>{{ b['name']|upper }}</strong></td></tr>
+  </table>
+
+  <table class="rbi-head rbi-totals">
+    <tr><td>Total No. of Barangay Inhabitants</td><td>:</td><td><u>{{ '{:,}'.format(inhabitants) }}</u></td></tr>
+    <tr><td>Total No. of Households</td><td>:</td><td><u>{{ '{:,}'.format(households) }}</u></td></tr>
+    <tr><td>Total No. of Families</td><td>:</td><td><u>{{ '{:,}'.format(families) }}</u></td></tr>
+  </table>
+
+  {% macro line(label, cell, indent=false) -%}
+  <tr>
+    <td class="ind{{ ' sub' if indent }}">{{ label }}</td>
+    <td>{{ cell['male'] }}</td>
+    <td>{{ cell['female'] }}</td>
+    <td>{{ cell['total'] }}</td>
+  </tr>
+  {%- endmacro %}
+
+  <table class="rbi-grid">
+    <thead>
+      <tr><th class="ind">INDICATORS</th><th>MALE</th><th>FEMALE</th><th>TOTAL</th></tr>
+    </thead>
+    <tbody>
+      <tr class="rbi-section"><td colspan="4"><em>Population by Age Bracket :</em></td></tr>
+      {% for row in brackets %}
+      <tr>
+        <td class="ind">{{ row['label'] }}</td>
+        <td>{{ row['male'] }}</td>
+        <td>{{ row['female'] }}</td>
+        <td>{{ row['total'] }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="rbi-sum">
+        <td class="ind"></td><td></td><td></td>
+        <td><strong>{{ '{:,}'.format(inhabitants) }}</strong></td>
+      </tr>
+
+      <tr class="rbi-gap"><td colspan="4"></td></tr>
+
+      {{ line('Labor Force', ind['labor_force']) }}
+      {{ line('Unemployed', ind['unemployed']) }}
+      {{ line('Out of School Children (OSY) (6-14 years old)', ind['osy_6_14']) }}
+      {{ line('Out of School Children (OSY) (15-24 years old)', ind['osy_15_24']) }}
+      {{ line("Person with Disabilities (PWD’s)", ind['pwd']) }}
+      {{ line("Overseas Filipino Workers (OFW’s)", ind['ofw']) }}
+      {{ line('Solo Parents', ind['solo_parent']) }}
+      {{ line("Indigenous People (IP’s)", ind['ip']) }}
+      {{ line('Civil Status : Single', ind['single']) }}
+      {{ line(': Married', ind['married'], true) }}
+      {{ line('Citizenship : Filipino', ind['filipino']) }}
+      {{ line(': Foreigner', ind['foreigner'], true) }}
+    </tbody>
+  </table>
+
+  <table class="rbi-sign">
+    <tr>
+      <td>Prepared by:</td>
+      <td>Submitted by:</td>
+    </tr>
+    <tr class="rbi-name">
+      <td><u>{{ prepared_by|upper }}</u></td>
+      <td><u>{{ ('HON. ' + b['captain']|upper) if b['captain'] else '' }}</u></td>
+    </tr>
+    <tr>
+      <td>Barangay Secretary<br><span class="rbi-cap">(Signature over Printed Name)</span></td>
+      <td>Punong Barangay<br><span class="rbi-cap">(Signature over Printed Name)</span></td>
+    </tr>
+  </table>
+
+  <p class="rbi-date">Date Accomplished:&nbsp;&nbsp;<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></p>
+
+  <p class="rbi-note">Note : This RBI Form C (Semestral Monitoring Report) is to be submitted
+  to DILG C/MLGOO as a reference for encoding to BIS &ndash; BPS.</p>
+
+</div>
+
+<style>
+  .rbi-sheet{
+    background:#fff; color:#111; max-width:210mm; margin:0 auto; padding:14mm 12mm;
+    font-family:"Times New Roman",Times,serif; font-size:11pt; line-height:1.25;
+    box-shadow:0 1px 10px rgba(0,0,0,.14); border-radius:2px;
+  }
+  .rbi-code{ font-weight:bold; margin:0 0 10px; font-size:10.5pt; }
+  .rbi-title{ text-align:center; margin:0 0 14px; font-size:11.5pt; }
+  .rbi-head{ border-collapse:collapse; margin:0 0 2px; }
+  .rbi-head td{ padding:1px 6px 1px 0; vertical-align:top; white-space:nowrap; }
+  .rbi-totals{ margin:10px 0 12px; }
+
+  .rbi-grid{ width:100%; border-collapse:collapse; margin:0 0 18px; font-size:10pt; }
+  .rbi-grid th,.rbi-grid td{ border:1px solid #333; padding:3px 6px; text-align:center; }
+  .rbi-grid th{ background:#e8ead3; font-weight:bold; color:#111; }
+  .rbi-grid .ind{ text-align:left; width:46%; }
+  .rbi-grid .ind.sub{ padding-left:70px; }
+  .rbi-grid .rbi-section td{ text-align:left; background:#f3f4ea; }
+  .rbi-grid .rbi-gap td{ height:12px; background:#f7f7f2; }
+
+  .rbi-sign{ width:100%; border-collapse:collapse; margin:26px 0 0; }
+  .rbi-sign td{ width:50%; padding:2px 0; vertical-align:bottom; }
+  .rbi-sign .rbi-name td{ padding-top:30px; font-weight:bold; }
+  .rbi-cap{ font-size:9pt; }
+  .rbi-date{ margin:28px 0 0; }
+  .rbi-note{ margin:18px 0 0; font-size:9pt; }
+
+  @media print{
+    .no-print,.sidebar,.topbar,.sidebar-backdrop{ display:none !important; }
+    body{ background:#fff !important; }
+    .rbi-sheet{ box-shadow:none; margin:0; padding:0; max-width:none; }
+    @page{ size:A4 portrait; margin:14mm 12mm; }
+  }
+</style>
+
+{% endblock %}

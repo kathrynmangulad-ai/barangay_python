@@ -38,6 +38,12 @@ CREATE TABLE resident (
   is_pwd INTEGER NOT NULL DEFAULT 0,
   is_4ps INTEGER NOT NULL DEFAULT 0,
   is_ip INTEGER NOT NULL DEFAULT 0,
+  -- RBI Form C (DILG semestral monitoring report) fields
+  employment_status TEXT NOT NULL DEFAULT '',   -- employed | unemployed | not_in_labor_force | ''
+  is_ofw INTEGER NOT NULL DEFAULT 0,
+  is_solo_parent INTEGER NOT NULL DEFAULT 0,
+  citizenship TEXT NOT NULL DEFAULT 'Filipino', -- Filipino | Foreigner
+  family_no TEXT NOT NULL DEFAULT '',           -- groups residents into families inside one household
   created_at TEXT NOT NULL DEFAULT '',
   archived INTEGER NOT NULL DEFAULT 0
 );

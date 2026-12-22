@@ -93,8 +93,20 @@ def main():
     for hid, hh_bid, hh_when in hh_ids:
         members = random.randint(2, 6)
         surname = random.choice(LAST)
+        # Most households hold one family; some hold two, which is why RBI
+        # Form C counts more families than households.
+        families = 2 if random.random() < 0.14 else 1
+        head_sex = random.choice(["M", "M", "F"])   # most heads male, not all
         for m in range(members):
-            sex = "M" if m == 0 else random.choice(["M", "F"])
+            # m == 1 is the head's spouse, so the opposite sex; the rest are
+            # children, roughly even. Without this the population comes out
+            # badly skewed, which looks wrong on RBI Form C.
+            if m == 0:
+                sex = head_sex
+            elif m == 1:
+                sex = "F" if head_sex == "M" else "M"
+            else:
+                sex = random.choice(["M", "F"])
             first = random.choice(FIRST_M if sex == "M" else FIRST_F)
             is_head = 1 if m == 0 else 0
             if m <= 1:
@@ -104,20 +116,59 @@ def main():
                 age = random.randint(1, 26)
                 civil = "Single"
             bd = today - timedelta(days=age * 365 + random.randint(0, 364))
+
+            # --- RBI Form C fields -------------------------------------
+            # Schooling: most school-age children attend, and the rest are
+            # the out-of-school youth the form asks for.
+            if 6 <= age <= 24:
+                student = 1 if random.random() < 0.86 else 0
+            else:
+                student = 0
+
+            # Labour force: 15 and over, not still in school full time.
+            if age < 15 or student:
+                employment = "not_in_labor_force"
+            elif age >= 65:
+                employment = ("employed" if random.random() < 0.22
+                              else "not_in_labor_force")
+            else:
+                r = random.random()
+                employment = ("employed" if r < 0.74
+                              else "unemployed" if r < 0.83
+                              else "not_in_labor_force")
+
+            ofw = 1 if (22 <= age <= 60 and random.random() < 0.05) else 0
+            solo = 1 if (age >= 22 and civil in ("Widowed", "Single")
+                         and random.random() < 0.08) else 0
+            citizenship = "Foreigner" if random.random() < 0.004 else "Filipino"
+            family_no = str(random.randint(1, families))
+
+            if employment == "unemployed":
+                job = ""
+            elif student:
+                job = "Student"
+            elif employment == "employed":
+                job = random.choice(JOBS)
+            else:
+                job = ""
+
             cur = c.execute(
                 """INSERT INTO resident (first_name, middle_name, last_name, birthdate, sex,
                    civil_status, occupation, contact, household_id, barangay_id, is_head,
-                   is_indigent, is_student, is_pwd, is_4ps, is_ip, created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   is_indigent, is_student, is_pwd, is_4ps, is_ip,
+                   employment_status, is_ofw, is_solo_parent, citizenship, family_no,
+                   created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (first, random.choice(MIDDLE), surname, bd.isoformat(), sex, civil,
-                 random.choice(JOBS) if age >= 18 else "Student",
+                 job,
                  f"09{random.randint(100000000, 999999999)}" if is_head else None,
                  hid, hh_bid, is_head,
                  1 if random.random() < 0.18 else 0,
-                 1 if age < 25 else 0,
+                 student,
                  1 if random.random() < 0.07 else 0,
                  1 if random.random() < 0.15 else 0,
                  1 if random.random() < 0.09 else 0,
+                 employment, ofw, solo, citizenship, family_no,
                  hh_when))
             resident_ids.append((cur.lastrowid, hh_bid, hh_when))
 
