@@ -15,14 +15,37 @@ records. An administrator sees all of them; a secretary only their own.
 
 ## Run it
 
-    cd BrgyProfilingPython
+You need Python 3 installed. Nothing else - no database server, it uses SQLite.
+Run these from the folder this README is in (the repository root).
+
+**macOS / Linux**
+
     python3 -m venv .venv
     .venv/bin/pip install -r requirements.txt
     .venv/bin/python seed.py        # creates brgy.db with sample data
     .venv/bin/python seed_users.py  # creates the demo logins
     .venv/bin/python app.py
 
+On a Mac you can instead double-click `Run Barangay Profiling.command`, which
+does all of the above and opens your browser. Leave its Terminal window open
+while you use the system.
+
+**Windows** (PowerShell, including the VS Code terminal)
+
+    python -m venv .venv
+    .venv\Scripts\pip install -r requirements.txt
+    .venv\Scripts\python seed.py
+    .venv\Scripts\python seed_users.py
+    .venv\Scripts\python app.py
+
+Calling the commands by path, as above, avoids having to activate the virtual
+environment - PowerShell's execution policy often blocks activation scripts.
+If `python` opens the Microsoft Store instead of running, install Python from
+python.org and tick "Add python.exe to PATH".
+
 Then open http://127.0.0.1:5055
+
+Stop the server with Control-C.
 
 ## Demo logins
 
