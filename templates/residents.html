@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_photo.html" import chip with context %}
+{% block body %}
+<h1>Residents</h1>
+<p class="lede">{{ rows|length }} record{{ '' if rows|length == 1 else 's' }}.</p>
+<div class="bar">
+  <form class="bar" style="margin:0" method="get">
+    <input name="q" value="{{ q }}" placeholder="Search name, household or purok" style="width:320px">
+    <button class="btn ghost" type="submit">Search</button>
+    {% if q %}<a class="btn ghost" href="{{ url_for('residents') }}">Clear</a>{% endif %}
+  </form>
+  <a class="btn" href="{{ url_for('resident_form') }}">Add resident</a>
+</div>
+{% if rows %}
+<table>
+  <tr><th>Name</th><th>Age</th><th>Sex</th><th>Civil status</th><th>Household</th>
+      <th>Purok</th><th>Occupation</th><th></th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>
+      <div class="cell-person">
+        {{ chip(r) }}
+        <span class="cell-stack">
+          <span class="cell-main">{{ r.last_name }}, {{ r.first_name }}{% if r.is_head %} <span class="tag">head</span>{% endif %}{% if r.is_indigent %} <span class="tag">indigent</span>{% endif %}</span>
+          {% if r.occupation %}<span class="cell-sub">{{ r.occupation }}</span>{% endif %}
+        </span>
+      </div>
+    </td>
+    <td>{{ r.birthdate|age }}</td>
+    <td>{{ r.sex }}</td>
+    <td>{{ r.civil_status }}</td>
+    <td>{{ r.hh_number or '—' }}</td>
+    <td>{{ r.purok or '—' }}</td>
+    <td>{{ r.occupation or '—' }}</td>
+    <td style="white-space:nowrap">
+      <a class="btn ghost small" href="{{ url_for('resident_form', rid=r.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('archive_resident', rid=r.id) }}" style="display:inline">
+  {{ csrf_input() }}
+        <button class="btn ghost small" type="submit">Archive</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<div class="empty">No residents match that search.</div>{% endif %}
+{% endblock %}

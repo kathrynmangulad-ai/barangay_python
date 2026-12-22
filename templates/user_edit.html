@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Edit user</h1>
+{% if error %}<div class="notice warn">{{ error }}</div>{% endif %}
+<form method="post" class="card"
+      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+  {{ csrf_input() }}
+  <div><label for="username">Username</label>
+    <input id="username" name="username" value="{{ r.username }}" required></div>
+  <div><label for="full_name">Full name</label>
+    <input id="full_name" name="full_name" value="{{ r.full_name }}" required></div>
+  <div><label for="role">Role</label>
+    <select id="role" name="role">
+      <option value="admin"{{ ' selected' if r.role == 'admin' }}>Admin</option>
+      <option value="secretary"{{ ' selected' if r.role == 'secretary' }}>Secretary</option>
+      <option value="resident"{{ ' selected' if r.role == 'resident' }}>Resident</option>
+    </select></div>
+  <div><label for="barangay_id">Barangay</label>
+    <select id="barangay_id" name="barangay_id">
+      <option value="">All barangays (admin)</option>
+      {% for b in barangays %}
+      <option value="{{ b.id }}"{{ ' selected' if r.barangay_id == b.id }}>{{ b.name }}</option>
+      {% endfor %}
+    </select></div>
+  <div><label for="password">New password</label>
+    <input id="password" type="password" name="password" minlength="8" autocomplete="new-password">
+    <p class="hint">Leave blank to keep the current password.</p></div>
+  <div style="display:flex;gap:8px;align-items:end">
+    <button class="btn" type="submit">Update</button>
+    <a class="btn ghost" href="{{ url_for('users') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

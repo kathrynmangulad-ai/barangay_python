@@ -1,0 +1,58 @@
+{% extends "auth_base.html" %}
+{% from "_eye.html" import eye %}
+{% block card %}
+{% if error %}<div class="alert alert-danger" role="alert" data-auto-dismiss="8000">{{ error }}</div>{% endif %}
+<form method="post" class="auth__form">
+  {{ csrf_input() }}
+  <div class="field">
+    <label for="barangay_id">Barangay</label>
+    <select id="barangay_id" name="barangay_id" required>
+      <option value="">Select your barangay</option>
+      {% for b in barangays %}
+      <option value="{{ b.id }}"{{ ' selected' if request.form.barangay_id == b.id|string }}>{{ b.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="last_name">Last name</label>
+    <input id="last_name" name="last_name" required value="{{ request.form.last_name or '' }}">
+  </div>
+  <div class="field">
+    <label for="first_name">First name</label>
+    <input id="first_name" name="first_name" required value="{{ request.form.first_name or '' }}">
+  </div>
+  <div class="field">
+    <label for="middle_name">Middle name (optional)</label>
+    <input id="middle_name" name="middle_name" value="{{ request.form.middle_name or '' }}">
+  </div>
+  <div class="field">
+    <label for="suffix">Suffix (optional)</label>
+    <input id="suffix" name="suffix" value="{{ request.form.suffix or '' }}">
+  </div>
+  <div class="field">
+    <label for="email">Email (optional)</label>
+    <input id="email" type="email" name="email" value="{{ request.form.email or '' }}">
+  </div>
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" name="username" required autocomplete="username" value="{{ request.form.username or '' }}">
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-affix">
+      <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+      {{ eye('password') }}
+    </div>
+  </div>
+  <div class="field">
+    <label for="confirm_password">Repeat password</label>
+    <div class="input-affix">
+      <input id="confirm_password" type="password" name="confirm_password" required minlength="8" autocomplete="new-password">
+      {{ eye('confirm_password') }}
+    </div>
+  </div>
+  <button class="btn btn--block" type="submit">Create account</button>
+</form>
+<p class="auth__alt">Already registered? <a class="auth__link" href="{{ url_for('login') }}">Sign in</a></p>
+<p class="auth__foot">Your barangay secretary checks the details against the barangay's records before the account is approved.</p>
+{% endblock %}

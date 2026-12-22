@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="noprint bar">
+  <a class="btn ghost" href="{{ url_for('documents') }}">Back</a>
+  <span class="lede" style="margin:0">Use your browser's Print to produce the signed copy.</span>
+</div>
+<div class="sheet">
+  {% if logos.watermark %}
+  <img class="sheet__watermark" src="{{ url_for('static', filename=logos.watermark) }}" alt="" aria-hidden="true">
+  {% endif %}
+  <div class="sheet__head">
+    <div class="sheet__logos-left">
+      {% if logos.municipal %}<img class="seal-municipal" src="{{ url_for('static', filename=logos.municipal) }}" alt="Seal of the Municipality of {{ brgy.municipality }}">{% endif %}
+      {% if logos.bagong %}<img class="bp" src="{{ url_for('static', filename=logos.bagong) }}" alt="Bagong Pilipinas">{% endif %}
+    </div>
+    <div class="cert-heading">
+      <span class="line">Republic of the Philippines</span>
+      <span class="line">Province of {{ brgy.province }}</span>
+      <span class="line">Municipality of {{ brgy.municipality }}</span>
+      <span class="barangay">{{ brgy.name }}</span>
+    </div>
+    {% if logos.seal %}
+    <img class="seal-barangay{{ ' seal-barangay--round' if logos.seal_round }}"
+         src="{{ url_for('static', filename=logos.seal) }}"
+         {% if logos.seal_style %}style="{{ logos.seal_style }}"{% endif %}
+         alt="Seal of {{ brgy.name }}">
+    {% else %}<span></span>{% endif %}
+  </div>
+  <div class="office-band">OFFICE OF THE PUNONG BARANGAY</div>
+  <h2>{{ d.doc_type|upper }}</h2>
+  <p>TO WHOM IT MAY CONCERN:</p>
+  <p>
+    This is to certify that <b>{{ d.first_name }} {{ d.middle_name or '' }} {{ d.last_name }}{{ ' ' ~ d.suffix if d.suffix }}</b>,
+    {{ d.birthdate|age }} years of age, {{ d.civil_status|lower }}, is a bona fide resident of
+    {{ d.address or 'this barangay' }}{{ ', ' ~ d.purok if d.purok }}, {{ brgy.name }},
+    {{ brgy.municipality }}, {{ brgy.province }}.
+  </p>
+  {% if d.doc_type == 'Certificate of Indigency' %}
+  <p>
+    This is to certify further that the above-named person belongs to an indigent
+    family in this barangay, and is therefore qualified to receive assistance
+    extended to indigent residents.
+  </p>
+  {% elif d.doc_type == 'Certification of Good Moral' %}
+  <p>
+    This is to certify further that the above-mentioned person is known to me to be
+    of Good Moral Character in our community and has no derogatory record filed in
+    this barangay.
+  </p>
+  {% elif d.doc_type == 'Affidavit of Solo Parent' %}
+  <p>
+    This is to certify further that the above-named person is a solo parent as
+    defined under Republic Act No. 8972, and is single-handedly raising her/his
+    child/children in this barangay.
+  </p>
+  {% elif d.doc_type == 'Animal Travel Pass' %}
+  <p>
+    This is to certify further that the animal/s described in the attached
+    particulars, owned by the above-named person, are free from any dispute as to
+    ownership and may be transported from this barangay.
+  </p>
+  {% elif d.doc_type in ('Business Clearance', 'Barangay Permit') %}
+  <p>
+    This is to certify further that the above-named person has no derogatory record
+    on file in this barangay, and is hereby granted clearance to operate the business
+    stated below within this barangay, subject to existing ordinances.
+  </p>
+  {% else %}
+  <p>
+    This is to certify further that the above-named person has no derogatory record
+    on file in this barangay as of the date of issuance.
+  </p>
+  {% endif %}
+  <p>
+    This CERTIFICATION is being issued upon the request of the above-named person for
+    <b>{{ d.purpose|lower }}</b>.
+  </p>
+  <p>
+    Issued this {{ (d.released_on or today) }} at {{ brgy.name }}, {{ brgy.municipality }},
+    {{ brgy.province }}.
+  </p>
+  <div class="sign"><b>{{ brgy.captain }}</b><br>
+    <span style="font-size:13px;color:#6C7A72">Punong Barangay</span></div>
+</div>
+{% endblock %}

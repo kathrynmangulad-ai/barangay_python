@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Request a document</h1>
+<p class="lede">Your details are already on file. The secretary will review and release it.</p>
+<form class="grid" method="post">
+  {{ csrf_input() }}
+  <div><label>Document</label><select name="doc_type">
+    {% for t in doc_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+  <div></div>
+  <div class="full"><label>Purpose</label><input name="purpose" required
+      placeholder="Employment requirement, scholarship, hospital assistance…"></div>
+  <div class="full">
+    <button class="btn" type="submit">Submit request</button>
+    <a class="btn ghost" href="{{ url_for('my_dashboard') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

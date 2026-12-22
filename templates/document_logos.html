@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Document Logos</h1>
+<p class="lede">The seals and logos printed on the certificates
+  {{ 'Barangay ' ~ brgy.name|title if not all_barangays else 'Barangay ' ~ brgy.name|title }} issues.</p>
+
+{% if all_barangays %}
+<form method="get" class="bar">
+  <label class="sr-only" for="barangay_id">Barangay</label>
+  <select id="barangay_id" name="barangay_id">
+    {% for b in all_barangays %}
+    <option value="{{ b.id }}"{{ ' selected' if view_bid == b.id }}>{{ b.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn ghost" type="submit">View</button>
+</form>
+{% endif %}
+
+<div class="logos-layout">
+  <div class="logo-grid">
+    {% for key, slot in slots.items() %}
+    {% set cur = logos[key] %}
+    <section class="card logo-card" aria-labelledby="logo-{{ key }}">
+      <div class="logo-card__preview{{ '' if cur else ' logo-card__preview--empty' }}">
+        {% if cur %}<img src="{{ cur.url }}" alt="Current {{ slot[0]|lower }}">
+        {% else %}<span>{{ icon('image') }} No image yet</span>{% endif %}
+      </div>
+      <div class="logo-card__body">
+        <div class="logo-card__title">
+          <h2 id="logo-{{ key }}">{{ slot[0] }}</h2>
+          {% if not cur %}<span class="badge badge--pending">Missing</span>
+          {% elif cur.source == 'uploaded' %}<span class="badge badge--released">Uploaded</span>
+          {% else %}<span class="badge badge--neutral">Built-in</span>{% endif %}
+        </div>
+        <p class="logo-card__where">{{ slot[1] }}</p>
+
+        <form method="post" enctype="multipart/form-data" class="logo-card__form">
+  {{ csrf_input() }}
+          <input type="hidden" name="action" value="upload">
+          <input type="hidden" name="slot" value="{{ key }}">
+          {% if all_barangays %}<input type="hidden" name="barangay_id" value="{{ view_bid }}">{% endif %}
+          <label class="sr-only" for="file-{{ key }}">Image for {{ slot[0]|lower }}</label>
+          <input id="file-{{ key }}" type="file" name="logo"
+                 accept="image/png,image/jpeg,image/webp,image/gif" required>
+          <button class="btn" type="submit">{{ icon('upload') }}
+            {{ 'Replace' if cur and cur.source == 'uploaded' else 'Upload' }}</button>
+        </form>
+        <p class="field-hint">{{ slot[2] }}</p>
+
+        {% if cur and cur.source == 'uploaded' %}
+        <form method="post" class="logo-card__remove"
+              data-confirm="Remove this image? {{ 'Certificates will go back to the built-in one.' if has_builtin[key] else 'Certificates will print without it until you upload another.' }}"
+              data-confirm-title="Remove {{ slot[0]|lower }}">
+  {{ csrf_input() }}
+          <input type="hidden" name="action" value="remove">
+          <input type="hidden" name="slot" value="{{ key }}">
+          {% if all_barangays %}<input type="hidden" name="barangay_id" value="{{ view_bid }}">{% endif %}
+          <button class="btn-delete" type="submit">Remove my upload</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  <aside class="card logo-sheet" aria-label="How the logos appear on a certificate">
+    <h2 class="logo-sheet__title">On the certificate</h2>
+    <p class="logo-sheet__sub">A rough picture of where each image goes.</p>
+    <div class="logo-sheet__page">
+      {% if preview.watermark %}<img class="logo-sheet__mark" src="{{ preview.watermark }}" alt="">{% endif %}
+      <div class="logo-sheet__band"></div>
+      <div class="logo-sheet__head">
+        <span class="logo-sheet__left">
+          {% if preview.municipal %}<img src="{{ preview.municipal }}" alt="">{% endif %}
+          {% if preview.bagong %}<img src="{{ preview.bagong }}" alt="">{% endif %}
+        </span>
+        <span class="logo-sheet__text">
+          <span>Republic of the Philippines</span>
+          <span>Province of {{ brgy.province }}</span>
+          <span>Municipality of {{ brgy.municipality }}</span>
+          <strong>Barangay {{ brgy.name|title }}</strong>
+        </span>
+        <span class="logo-sheet__right">
+          {% if preview.seal %}<img src="{{ preview.seal }}" alt="">{% endif %}
+        </span>
+      </div>
+      <div class="logo-sheet__bar">OFFICE OF THE PUNONG BARANGAY</div>
+      <div class="logo-sheet__lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <p class="field-hint">Accepted: PNG, JPG, WebP or GIF, up to 8 MB. A PNG with a
+      transparent background prints best. Open a released certificate to see the real result.</p>
+  </aside>
+</div>
+{% endblock %}

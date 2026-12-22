@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#192C48">
+{{ theme_boot }}
+<title>{{ page_title }} &middot; {{ brgy.municipality }} Barangay Profiling</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>try{if(localStorage.getItem('bms.sidebar')==='collapsed'){document.body.classList.add('sidebar-collapsed');}}catch(e){}</script>
+<div class="app">
+
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="sidebar__brand">
+      <a class="sidebar__home" href="{{ url_for('my_dashboard' if user.role == 'resident' else 'dashboard') }}"
+         title="Barangay Profiling System">
+        <img class="sidebar__logo" src="{{ url_for('static', filename='assets/img/logo.png') }}" alt="">
+        <span class="sidebar__brand-text">
+          <span class="sidebar__system">{{ brgy.municipality }}</span>
+          <span class="sidebar__barangay">Barangay Profiling</span>
+        </span>
+      </a>
+      <button class="sidebar__collapse" type="button" data-sidebar-collapse
+              aria-label="Collapse menu" title="Collapse menu">
+        <svg class="tgl-rest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5.5"/><path d="M8.5 8.5v7"/></svg>
+        <svg class="tgl-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5.5"/><path d="M13.5 9 10.5 12l3 3"/></svg>
+        <svg class="tgl-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5.5"/><path d="M10.5 9l3 3-3 3"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar__nav" aria-label="Sections">
+      {% for group, items in nav_groups.items() %}
+      <p class="sidebar__label">{{ group }}</p>
+      {% for endpoint, label, ico in items %}
+      {% set active = request.endpoint == endpoint %}
+      <a class="nav-link{{ ' is-active' if active }}" href="{{ url_for(endpoint) }}"
+         {% if active %}aria-current="page"{% endif %} title="{{ label }}">
+        <span class="nav-link__ico">{{ icon(ico) }}</span>
+        <span class="nav-link__txt">{{ label }}</span>
+      </a>
+      {% endfor %}
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn topbar__toggle" type="button" data-sidebar-toggle
+              aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="crumbs__root" href="{{ url_for('my_dashboard' if user.role == 'resident' else 'dashboard') }}">
+          {{ icon('building') }}<span>{{ 'All Barangays' if viewing_all else brgy.name }}</span></a>
+        <span class="crumbs__sep" aria-hidden="true">{{ icon('chevron-right') }}</span>
+        <span class="crumbs__current" aria-current="page">{{ page_title }}</span>
+      </nav>
+
+      <div class="topbar__actions">
+        <div class="dropdown" data-dropdown>
+          <button class="profile-btn" type="button" data-dropdown-toggle
+                  aria-haspopup="true" aria-expanded="false" aria-label="Account menu">
+            <span class="profile-btn__meta">
+              <span class="profile-btn__name">{{ user.full_name }}</span>
+              <span class="profile-btn__role">{{ role_label(user.role) }}</span>
+            </span>
+            {% if my_photo %}
+            <img class="avatar avatar--sm" src="{{ url_for('resident_photo', name=my_photo.split('/')[-1]) }}" alt="">
+            {% else %}
+            <span class="avatar avatar--sm" aria-hidden="true">{{ initials }}</span>
+            {% endif %}
+          </button>
+          <div class="dropdown__menu" data-dropdown-menu role="menu" hidden>
+            <div class="dropdown__head">
+              <span class="dropdown__name">{{ user.full_name }}</span>
+              <span class="dropdown__role">{{ role_label(user.role) }}</span>
+            </div>
+            {% if user.role == 'resident' %}
+            <a class="dropdown__item" href="{{ url_for('my_dashboard') }}" role="menuitem">{{ icon('home','ico ico--sm') }} My Dashboard</a>
+            <a class="dropdown__item" href="{{ url_for('my_profile') }}" role="menuitem">{{ icon('user','ico ico--sm') }} My Profile</a>
+            {% else %}
+            <a class="dropdown__item" href="{{ url_for('dashboard') }}" role="menuitem">{{ icon('home','ico ico--sm') }} Dashboard</a>
+            <a class="dropdown__item" href="{{ url_for('residents') }}" role="menuitem">{{ icon('users','ico ico--sm') }} Residents</a>
+            {% if user.role == 'admin' %}
+            <a class="dropdown__item" href="{{ url_for('users') }}" role="menuitem">{{ icon('shield','ico ico--sm') }} Manage Users</a>
+            {% endif %}
+            {% endif %}
+            <div class="dropdown__sep"></div>
+            <form method="post" action="{{ url_for('logout') }}" style="margin:0">
+  {{ csrf_input() }}
+              <button class="dropdown__item dropdown__item--danger" type="submit" role="menuitem"
+                      style="width:100%;text-align:left;background:none;border:0;cursor:pointer">{{ icon('log-out','ico ico--sm') }} Sign out</button>
+            </form>
+          </div>
+        </div>
+
+        <a class="icon-btn" href="{{ url_for('my_dashboard') if user.role == 'resident' else url_for('documents') }}"
+           title="Pending document requests"
+           aria-label="Notifications: {{ pending_notice }} pending document requests">
+          {{ icon('bell') }}
+          {% if pending_notice %}<span class="icon-btn__badge">{{ pending_notice }}</span>{% endif %}
+        </a>
+        <div class="dropdown" data-dropdown data-theme-picker data-user-id="{{ user_id }}">
+          <button class="icon-btn" type="button" data-dropdown-toggle aria-haspopup="true"
+                  aria-expanded="false" aria-label="Change theme" title="Theme">{{ icon('palette') }}</button>
+          <div class="dropdown__menu" data-dropdown-menu role="menu" aria-label="Theme" hidden>
+            <p class="dropdown__label">Theme</p>
+            {% for tid, t in themes.items() %}
+            <button class="dropdown__item theme-option" type="button" role="menuitemradio" aria-checked="false"
+                    data-theme-option="{{ tid }}" data-theme-color="{{ t[1][2] }}">
+              <span class="theme-swatch" aria-hidden="true">
+                <span style="background:{{ t[1][2] }}"></span>
+                <span style="background:{{ t[1][0] }}"></span>
+                <span style="background:{{ t[1][1] }}"></span>
+              </span>
+              <span class="theme-option__label">{{ t[0] }}</span>
+              <span class="theme-option__check">{{ icon('check','ico ico--sm') }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page" id="page">
+      {% for m in flashes %}<div class="alert alert-success" role="status">{{ m }}</div>{% endfor %}
+      {% block body %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='assets/js/app.js') }}"></script>
+</body>
+</html>

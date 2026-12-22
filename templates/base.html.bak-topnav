@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Barangay Profiling{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header style="position:relative">
+  <div class="name">{{ 'All barangays' if viewing_all else brgy.name }}</div>
+  <div class="sub">{% if viewing_all %}All barangays &middot; {% endif %}{{ brgy.municipality }}, {{ brgy.province }} &middot; Barangay Profiling System</div>
+  {% if user %}
+  <div style="position:absolute;right:28px;top:14px;text-align:right;font-size:13px">
+    <div style="font-weight:600">{{ user.full_name }}</div>
+    <div style="opacity:.75">{{ role_label(user.role) }} &middot;
+      <a href="{{ url_for('logout') }}" style="color:#E8B74A">Sign out</a></div>
+  </div>
+  {% endif %}
+</header>
+<nav>
+  {% if not user %}
+  <a href="{{ url_for('login') }}">Sign in</a>
+  {% elif user.role == 'resident' %}
+  <a href="{{ url_for('my_dashboard') }}" class="{{ 'on' if request.endpoint=='my_dashboard' }}">My dashboard</a>
+  <a href="{{ url_for('my_profile') }}" class="{{ 'on' if request.endpoint=='my_profile' }}">My profile</a>
+  <a href="{{ url_for('my_document_request') }}" class="{{ 'on' if request.endpoint=='my_document_request' }}">Request a document</a>
+  <a href="{{ url_for('my_blotter_request') }}" class="{{ 'on' if request.endpoint=='my_blotter_request' }}">File a blotter</a>
+  {% else %}
+  <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">Dashboard</a>
+  {% if user and user.role in ('admin','secretary') %}
+  <a href="{{ url_for('residents') }}" class="{{ 'on' if request.endpoint in ('residents','resident_form') }}">Residents</a>
+  <a href="{{ url_for('households') }}" class="{{ 'on' if request.endpoint=='households' }}">Households</a>
+  {% endif %}
+  <a href="{{ url_for('blotters') }}" class="{{ 'on' if request.endpoint in ('blotters','blotter_new') }}">Blotter</a>
+  <a href="{{ url_for('documents') }}" class="{{ 'on' if request.endpoint in ('documents','document_new') }}">Documents</a>
+  {% if user.role in ('admin','secretary') %}
+  <a href="{{ url_for('resident_accounts') }}" class="{{ 'on' if request.endpoint=='resident_accounts' }}">Resident accounts</a>
+  <a href="{{ url_for('yearly') }}" class="{{ 'on' if request.endpoint=='yearly' }}">Yearly snapshot</a>
+  {% endif %}
+  {% if user.role == 'admin' %}
+  <a href="{{ url_for('barangays') }}" class="{{ 'on' if request.endpoint=='barangays' }}">Barangays</a>
+  <a href="{{ url_for('users') }}" class="{{ 'on' if request.endpoint in ('users','user_edit') }}">Users</a>
+  {% endif %}
+  {% endif %}
+</nav>
+<main>
+{% for m in flashes %}<div class="notice">{{ m }}</div>{% endfor %}
+{% block body %}{% endblock %}</main>
+</body>
+</html>

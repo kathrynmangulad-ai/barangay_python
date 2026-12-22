@@ -1,0 +1,8 @@
+.secret_key
+brgy.db
+brgy.db-journal
+__pycache__/
+.venv/
+server.log
+uploads/residents/*
+!uploads/residents/.gitkeep

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>New document request</h1>
+<p class="lede">The resident's details are already on file, so nothing is retyped.</p>
+<form class="grid" method="post">
+  {{ csrf_input() }}
+  <div><label>Resident</label><select name="resident_id" required>
+    {% for p in people %}<option value="{{ p.id }}">{{ p.last_name }}, {{ p.first_name }}</option>{% endfor %}
+  </select></div>
+  <div><label>Document</label><select name="doc_type">
+    {% for t in doc_types %}<option>{{ t }}</option>{% endfor %}
+  </select></div>
+  <div class="full"><label>Purpose</label><input name="purpose" required
+      placeholder="Employment requirement, scholarship, hospital assistance…"></div>
+  <div class="full">
+    <button class="btn" type="submit">Record request</button>
+    <a class="btn ghost" href="{{ url_for('documents') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>File a blotter request</h1>
+<p class="lede">You are recorded as the complainant. The barangay will contact you about mediation.</p>
+<form class="grid" method="post">
+  {{ csrf_input() }}
+  <div class="full"><label>Person complained against</label><input name="respondent" required></div>
+  <div class="full"><label>What happened</label><textarea name="narration" rows="5" required></textarea></div>
+  <div class="full"><label>What you are asking for</label><input name="relief_sought" required
+      placeholder="Payment for damage, an apology, mediation…"></div>
+  <div class="full">
+    <button class="btn" type="submit">Submit</button>
+    <a class="btn ghost" href="{{ url_for('my_dashboard') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

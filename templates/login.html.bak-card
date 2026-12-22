@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — Barangay Profiling</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page" style="max-width:420px;margin:70px auto">
+  <div class="card" style="padding:32px">
+    <div class="seal" style="text-align:center;margin-bottom:22px">
+      <div style="font-size:13px;color:#6C7A72;line-height:1.7">
+        Republic of the Philippines<br>{{ brgy.municipality }}, {{ brgy.province }}
+      </div>
+      <h1 style="font-size:21px;margin:10px 0 2px">{{ brgy.name }}</h1>
+      <div style="font-size:13px;color:#8A9690">Barangay Profiling System</div>
+    </div>
+    {% if error %}<div class="pill Open" style="display:block;text-align:center;margin-bottom:16px;padding:9px">{{ error }}</div>{% endif %}
+    <form method="post">
+      <div style="margin-bottom:14px">
+        <label>Username</label>
+        <input name="username" required autofocus value="{{ request.form.username or '' }}">
+      </div>
+      <div style="margin-bottom:18px">
+        <label>Password</label>
+        <input name="password" type="password" required>
+      </div>
+      <button class="btn" type="submit" style="width:100%">Sign in</button>
+    </form>
+    <div style="margin-top:22px;border-top:1px solid #DED7C4;padding-top:16px;font-size:13px;color:#8A9690">
+      <b style="color:#4A5A51">Demo logins</b><br>
+      admin / admin123 &middot; System Administrator (all barangays)<br>
+      secretary / secretary123 &middot; Barangay Secretary (Centro Sur)<br>
+      resident / resident123 &middot; Resident (Centro Sur)<br>
+      <span style="opacity:.8">secretary2 / secretary123 &middot; Secretary of a second barangay<br>
+      resident2 / resident123 &middot; awaiting approval &mdash; cannot sign in yet<br>
+      resident3 / resident123 &middot; suspended &mdash; cannot sign in</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

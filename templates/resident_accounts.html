@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_photo.html" import chip with context %}
+{% block body %}
+<h1>Resident accounts</h1>
+<p class="lede">Registrations from residents of this barangay. A resident cannot sign in
+until the account is approved here.</p>
+
+{% if reset_link %}
+<div class="notice warn">
+  <strong>One-time password reset link</strong> — copy it now, it will not be shown again:<br>
+  <code style="word-break:break-all">{{ request.host_url.rstrip('/') }}{{ reset_link }}</code>
+</div>
+{% endif %}
+
+{% if all_barangays %}
+<form method="get" class="bar">
+  <label class="sr-only" for="barangay_id">Barangay</label>
+  <select id="barangay_id" name="barangay_id">
+    {% for b in all_barangays %}
+    <option value="{{ b.id }}"{{ ' selected' if view_bid == b.id }}>{{ b.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn ghost" type="submit">View</button>
+</form>
+{% endif %}
+
+{% macro act(u, action, label) %}
+<form method="post" style="display:inline">
+  {{ csrf_input() }}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="id" value="{{ u.id }}">
+  <input type="hidden" name="barangay_id" value="{{ view_bid }}">
+  <button class="btn ghost small" type="submit">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% if pending %}
+<h2>Awaiting your approval</h2>
+<table>
+  <tr><th>Photo</th><th>Username</th><th>Resident</th><th>Email</th><th>Registered</th><th>Decision</th></tr>
+  {% for u in pending %}
+  <tr>
+    <td style="text-align:center">{% if u.resident_id %}{{ chip(u) }}{% else %}<span class="muted-meta">&mdash;</span>{% endif %}</td>
+    <td>{{ u.username }}</td>
+    <td>{{ u.full_name }}
+      {% if not u.resident_id %}<br><span class="hint">No linked resident record yet</span>{% endif %}</td>
+    <td>{{ u.email or '—' }}</td>
+    <td>{{ u.created_at[:10] }}</td>
+    <td style="white-space:nowrap">{{ act(u, 'approve', 'Approve') }}{{ act(u, 'reject', 'Reject') }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>Resident accounts</h2>
+{% if accounts %}
+<table>
+  <tr><th>Photo</th><th>Username</th><th>Resident</th><th>Email</th><th>Status</th>
+      <th>Registered</th><th>Action</th></tr>
+  {% for u in accounts %}
+  <tr>
+    <td style="text-align:center">{% if u.resident_id %}{{ chip(u) }}{% else %}<span class="muted-meta">&mdash;</span>{% endif %}</td>
+    <td>{{ u.username }}</td>
+    <td>{{ u.full_name }}</td>
+    <td>{{ u.email or '—' }}</td>
+    <td><span class="tag">{{ u.status|capitalize }}</span></td>
+    <td>{{ u.created_at[:10] }}</td>
+    <td style="white-space:nowrap">
+      {% if u.status == 'active' %}{{ act(u, 'suspend', 'Suspend') }}
+      {% else %}{{ act(u, 'activate', 'Activate') }}{% endif %}
+      {{ act(u, 'reset', 'Reset link') }}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="empty">No resident accounts for this barangay yet.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dash">
+<script type="application/json" id="dashboard-data">{{ payload | tojson }}</script>
+
+<div class="dash-head">
+  <div class="dash-head__title">
+    <h1 class="page-head__title">Dashboard</h1>
+    <span class="dash-head__scope">{{ sel_year }} &middot; {{ brgy_name }}</span>
+    {% if using_snapshot %}
+    <span class="chip chip--snapshot" title="Figures come from a frozen year-end snapshot">{{ icon('shield','ico ico--xs') }} Snapshot</span>
+    {% elif sel_year < this_year %}
+    <span class="chip chip--live" title="No snapshot captured for this year; figures are recomputed live">{{ icon('activity','ico ico--xs') }} Live estimate</span>
+    {% else %}
+    <span class="chip chip--live" title="Current year, calculated live">{{ icon('activity','ico ico--xs') }} Live</span>
+    {% endif %}
+  </div>
+
+  <form method="get" class="dash-head__filters">
+    {% if all_barangays %}
+    <label class="sr-only" for="f_brgy">Barangay</label>
+    <select id="f_brgy" name="barangay" title="Filter by barangay">
+      <option value="0">All Barangays</option>
+      {% for b in all_barangays %}
+      <option value="{{ b.id }}"{{ ' selected' if sel_brgy == b.id }}>{{ b.name }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <label class="sr-only" for="f_year">Year</label>
+    <select id="f_year" name="year" title="Filter by year">
+      {% for yopt in year_options %}
+      <option value="{{ yopt }}"{{ ' selected' if sel_year == yopt }}>{{ yopt }}{{ ' (saved)' if yopt in captured }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary" type="submit">Apply</button>
+    {% if sel_year != this_year or sel_brgy %}
+    <a class="btn btn--ghost" href="{{ url_for('dashboard') }}">Reset</a>
+    {% endif %}
+  </form>
+  <form method="post" action="{{ url_for('yearly_capture') }}" class="dash-head__filters">
+  {{ csrf_input() }}
+    <input type="hidden" name="year" value="{{ sel_year }}">
+    <button class="btn btn--ghost" type="submit"
+       data-confirm="Capture a frozen snapshot of {{ sel_year }} {{ 'for every barangay' if is_admin else 'for your assigned barangay' }}? Re-running overwrites this year's snapshot."
+       data-confirm-title="Capture yearly snapshot">
+       {{ icon('shield','ico ico--xs') }} {{ 'Re-capture' if sel_year in captured else 'Capture' }} {{ sel_year }}</button>
+  </form>
+</div>
+
+<div class="dash-bar2{{ '' if show_breakdown else ' dash-bar2--plain' }}">
+  {% if show_breakdown %}
+  <nav class="tabs" aria-label="Dashboard views">
+    <a href="#overview" class="active" data-dash-tab="overview" aria-current="page">Overview</a>
+    <a href="#barangays" data-dash-tab="barangays">All Barangays ({{ breakdown|length }})</a>
+  </nav>
+  {% endif %}
+  <div class="dash-quick" aria-label="Quick actions">
+    <a class="btn btn--ghost" href="{{ url_for('resident_form') }}">{{ icon('user-plus') }} Add Resident</a>
+    <a class="btn btn--ghost" href="{{ url_for('document_new') }}">{{ icon('file-plus') }} Document Request</a>
+    <a class="btn btn--ghost" href="{{ url_for('blotter_new') }}">{{ icon('alert-triangle') }} New Blotter</a>
+    {% if is_admin %}<a class="btn btn--ghost" href="{{ url_for('users') }}">{{ icon('shield') }} Manage Users</a>{% endif %}
+  </div>
+</div>
+
+<div class="dash-pane" data-dash-pane="overview">
+
+<div class="stat-strip" aria-label="Key figures for {{ sel_year }}, {{ brgy_name }}">
+  {% for label, full, key, ico, tone, endpoint in glance %}
+  {% set sp = sparks[key] %}
+  {% set show_delta = (not using_snapshot) and sp.meaningful %}
+  <a class="stat-tile kpi--{{ tone }}" href="{{ url_for(endpoint) }}"
+     title="{{ full }}{{ ' (year-end total)' if using_snapshot else ' in ' ~ sel_year }}{% if show_delta %}: {{ '+' if sp.up }}{{ sp.pct|round|int }}% vs. the first half{% endif %}">
+    <span class="stat-tile__label">{{ label }}</span>
+    <span class="stat-tile__icon kpi__icon" aria-hidden="true">{{ icon(ico) }}</span>
+    <span class="stat-tile__value">{{ '{:,}'.format(totals[key]) }}{% if show_delta %}<span class="stat-tile__delta {{ 'kpi__delta--up' if sp.up else 'kpi__delta--down' }}"><span aria-hidden="true">{{ '↑' if sp.up else '↓' }}</span>{{ (sp.pct|abs)|round|int }}%</span>{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="dash-board">
+  <section class="panel dash-board__wide" aria-labelledby="growth-heading">
+    <div class="panel__head">
+      <div>
+        <h3 class="panel__title" id="growth-heading">Resident Statistics</h3>
+        <p class="panel__sub">New residents registered per month in {{ sel_year }}</p>
+      </div>
+    </div>
+    <div class="chart-box">
+      <canvas id="growthChart" role="img" aria-label="Bar chart of new residents registered per month"></canvas>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="pop-heading">
+    <div class="panel__head">
+      <div>
+        <h3 class="panel__title" id="pop-heading">Population Breakdown</h3>
+        <p class="panel__sub">Residents registered in {{ sel_year }}</p>
+      </div>
+    </div>
+    <div class="chart-box chart-box--donut">
+      <canvas id="populationChart" role="img" aria-label="Donut chart of the resident population breakdown"></canvas>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="activity-heading">
+    <div class="panel__head">
+      <div>
+        <h3 class="panel__title" id="activity-heading">Recent Activity</h3>
+        <p class="panel__sub">Latest updates across the system</p>
+      </div>
+    </div>
+    <div class="panel__body">
+      {% if activity %}
+      <ul class="activity">
+        {% for item in activity %}
+        <li class="activity__item">
+          <span class="activity__dot{{ ' activity__dot--' ~ item.tone if item.tone }}" aria-hidden="true">{{ icon(item.icon, 'ico ico--sm') }}</span>
+          <div class="activity__body">
+            <p class="activity__title"><span>{{ item.title }}</span><span class="activity__time">{{ time_ago(item.ts) }}</span></p>
+            <p class="activity__desc">{{ item.desc }}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">
+        <span class="empty__ico" aria-hidden="true">{{ icon('inbox') }}</span>
+        <p class="empty__title">No recent activity</p>
+        <p class="empty__text">New residents, document requests and blotter records will appear here as they are created.</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="docs-heading">
+    <div class="panel__head">
+      <div>
+        <h3 class="panel__title" id="docs-heading">Document Requests</h3>
+        <p class="panel__sub">Recorded in {{ sel_year }}, by status</p>
+      </div>
+      <a class="panel__link" href="{{ url_for('documents') }}">View all {{ icon('arrow-right','ico ico--xs') }}</a>
+    </div>
+    <div class="panel__body">
+      <div class="mini-stats mini-stats--3">
+        <div class="mini-stat"><div class="mini-stat__value">{{ '{:,}'.format(docs) }}</div><div class="mini-stat__label">Total</div></div>
+        <div class="mini-stat"><div class="mini-stat__value">{{ doc_status.Pending + doc_status.Processing }}</div><div class="mini-stat__label">In progress</div></div>
+        <div class="mini-stat"><div class="mini-stat__value">{{ doc_status.Released }}</div><div class="mini-stat__label">Released</div></div>
+      </div>
+      {% if doc_total %}
+      <ul class="stat-list">
+        {% for label, count in doc_status.items() %}
+        <li class="stat-row">
+          <span class="stat-row__label"><span class="badge badge--{{ label|lower }}">{{ label }}</span></span>
+          <span class="stat-row__value">{{ count }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="panel__empty">No document requests yet. Their statuses will be summarised here.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="blotter-heading">
+    <div class="panel__head">
+      <div>
+        <h3 class="panel__title" id="blotter-heading">Blotter / Incidents</h3>
+        <p class="panel__sub">Summary of recorded incidents</p>
+      </div>
+      <a class="panel__link" href="{{ url_for('blotters') }}">View all {{ icon('arrow-right','ico ico--xs') }}</a>
+    </div>
+    <div class="panel__body">
+      <div class="mini-stats">
+        <div class="mini-stat"><div class="mini-stat__value">{{ '{:,}'.format(blotters) }}</div><div class="mini-stat__label">Total incidents</div></div>
+        <div class="mini-stat"><div class="mini-stat__value">{{ blot_month }}</div><div class="mini-stat__label">{{ 'This month' if sel_year == this_year else 'In ' ~ sel_year }}</div></div>
+      </div>
+      {% if recent_blotters %}
+      <ul class="stat-list">
+        {% for b in recent_blotters %}
+        <li class="stat-row">
+          <span class="stat-row__label">{{ icon('alert-triangle','ico ico--sm') }} {{ b.narration }}</span>
+          <span class="muted-meta">Entry #{{ b.case_no }} &middot; {{ time_ago(b.filed_on) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="panel__empty">No incidents recorded. Blotter entries will be listed here once logged.</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+</div><!-- /overview -->
+
+{% if show_breakdown %}
+<div class="dash-pane" data-dash-pane="barangays" hidden>
+<p class="muted-meta">Every barangay's figures for {{ sel_year }}{{ ' · year-end snapshot' if using_snapshot }}</p>
+<div class="card table-wrap table-wrap--sticky">
+  <table class="data-table data-table--compact">
+    <thead>
+      <tr><th class="is-left">Barangay</th><th>Residents</th><th>Households</th><th>Students</th>
+          <th>PWD</th><th>Seniors</th><th>IP</th><th>4Ps</th><th>Documents</th><th>Blotters</th></tr>
+    </thead>
+    <tbody>
+      {% for b in breakdown %}
+      <tr>
+        <td class="is-left">{{ b.name }}</td>
+        {% for k in ['residents','households','students','pwd','seniors','ip','fourps','documents','blotters'] %}
+        <td{{ ' class="is-zero"'|safe if not b[k] }}>{{ '{:,}'.format(b[k]) }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="data-table__total">
+        <td class="is-left">All Barangays</td>
+        {% for k in ['residents','households','students','pwd','seniors','ip','fourps','documents','blotters'] %}
+        <td>{{ '{:,}'.format(bd_totals[k]) }}</td>
+        {% endfor %}
+      </tr>
+    </tfoot>
+  </table>
+</div>
+</div>
+<script>
+/* Dashboard tabs: Overview / All Barangays. The choice lives in the URL hash so a reload keeps it. */
+(function () {
+    var tabs = document.querySelectorAll('[data-dash-tab]');
+    var panes = document.querySelectorAll('[data-dash-pane]');
+    function show(name) {
+        var found = false;
+        panes.forEach(function (p) { var on = p.getAttribute('data-dash-pane') === name; p.hidden = !on; found = found || on; });
+        if (!found) { return show('overview'); }
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('data-dash-tab') === name;
+            t.classList.toggle('active', on);
+            if (on) { t.setAttribute('aria-current', 'page'); } else { t.removeAttribute('aria-current'); }
+        });
+    }
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function (e) {
+            e.preventDefault();
+            var name = t.getAttribute('data-dash-tab');
+            show(name);
+            try { history.replaceState(null, '', name === 'overview' ? location.pathname + location.search : '#' + name); } catch (err) {}
+        });
+    });
+    show((location.hash || '#overview').slice(1));
+})();
+</script>
+{% endif %}
+
+</div><!-- /dash -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='assets/js/dashboard.js') }}"></script>
+{% endblock %}

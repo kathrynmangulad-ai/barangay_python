@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Yearly snapshot</h1>
+<p class="lede">Figures finalised for a year, so later changes to the records do not
+rewrite what was reported. Capturing the same year again overwrites that year's snapshot.</p>
+
+<div class="bar">
+  <form class="bar" style="margin:0" method="get">
+    <label for="year">Year</label>
+    <input id="year" name="year" type="number" value="{{ year }}" min="2000" max="{{ today[:4] }}" style="width:110px">
+    <button class="btn ghost" type="submit">View</button>
+  </form>
+  <form method="post" action="{{ url_for('yearly_capture') }}" style="margin:0">
+  {{ csrf_input() }}
+    <input type="hidden" name="year" value="{{ year }}">
+    <button class="btn" type="submit">Capture {{ year }}</button>
+  </form>
+</div>
+
+{% if rows %}
+<table>
+  <tr><th>Barangay</th><th>Residents</th><th>Households</th><th>Students</th><th>PWD</th>
+      <th>Seniors</th><th>Male</th><th>Female</th><th>Documents</th><th>Blotters</th>
+      <th>Captured</th></tr>
+  {% for r in rows %}
+  <tr{% if r.barangay_id == 0 %} style="font-weight:700;background:rgba(0,0,0,.04)"{% endif %}>
+    <td>{{ r.barangay_name }}</td>
+    <td>{{ r.residents }}</td><td>{{ r.households }}</td><td>{{ r.students }}</td>
+    <td>{{ r.pwd }}</td><td>{{ r.seniors }}</td><td>{{ r.male }}</td><td>{{ r.female }}</td>
+    <td>{{ r.documents }}</td><td>{{ r.blotters }}</td>
+    <td>{{ r.captured_at[:16].replace('T', ' ') }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="empty">No snapshot captured for {{ year }} yet.</div>
+{% endif %}
+
+{% if years %}
+<p class="hint">Snapshots on file: {% for y in years %}<a href="{{ url_for('yearly', year=y) }}">{{ y }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>File a blotter entry</h1>
+<p class="lede">The case number is assigned automatically.</p>
+<form class="grid" method="post">
+  {{ csrf_input() }}
+  <div><label>Date filed</label><input type="date" name="filed_on" required value="{{ today }}"></div>
+  <div></div>
+  <div><label>Complainant</label><input name="complainant" required></div>
+  <div><label>Respondent</label><input name="respondent" required></div>
+  <div class="full"><label>Narration of facts</label><textarea name="narration" rows="4" required></textarea></div>
+  <div class="full"><label>Relief sought</label><input name="relief_sought" required
+      placeholder="What the complainant is asking for"></div>
+  <div class="full">
+    <button class="btn" type="submit">Record entry</button>
+    <a class="btn ghost" href="{{ url_for('blotters') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

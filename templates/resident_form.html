@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block body %}
+{% if photo_error %}<div class="alert alert-danger" role="alert">{{ photo_error }}</div>{% endif %}
+{% if r %}
+<div class="card profile-card" style="max-width:320px;margin-bottom:18px">
+  <div class="profile-card__head">
+    {% if r.photo %}
+    <img class="profile-card__photo" src="{{ url_for('resident_photo', name=r.photo.split('/')[-1]) }}" alt="">
+    {% else %}
+    <span class="profile-card__photo profile-card__photo--initials" aria-hidden="true">{{ initials_of(r.last_name, r.first_name) }}</span>
+    {% endif %}
+    <p class="profile-card__name">{{ r.first_name }} {{ r.last_name }}</p>
+  </div>
+</div>
+{% endif %}
+<h1>{{ 'Edit resident' if r else 'Add resident' }}</h1>
+<p class="lede">Archived records are kept and can be restored — nothing is erased.</p>
+<form class="grid" method="post" enctype="multipart/form-data">
+  {{ csrf_input() }}
+  <div><label>First name</label><input name="first_name" required value="{{ r.first_name if r else '' }}"></div>
+  <div><label>Middle name</label><input name="middle_name" value="{{ r.middle_name if r else '' }}"></div>
+  <div><label>Last name</label><input name="last_name" required value="{{ r.last_name if r else '' }}"></div>
+  <div><label>Suffix</label><input name="suffix" value="{{ r.suffix if r else '' }}" placeholder="Jr., III"></div>
+  <div><label>Birth date</label><input type="date" name="birthdate" required value="{{ r.birthdate if r else '' }}"></div>
+  <div><label>Sex</label><select name="sex">
+    <option value="M" {{ 'selected' if r and r.sex=='M' }}>Male</option>
+    <option value="F" {{ 'selected' if r and r.sex=='F' }}>Female</option></select></div>
+  <div><label>Civil status</label><select name="civil_status">
+    {% for cs in civil_statuses %}<option {{ 'selected' if r and r.civil_status==cs }}>{{ cs }}</option>{% endfor %}
+  </select></div>
+  <div><label>Occupation</label><input name="occupation" value="{{ r.occupation if r else '' }}"></div>
+  <div><label>Contact number</label><input name="contact" value="{{ r.contact if r else '' }}"></div>
+  <div><label>Household</label><select name="household_id">
+    <option value="">— none —</option>
+    {% for h in households %}
+    <option value="{{ h.id }}" {{ 'selected' if r and r.household_id==h.id }}>{{ h.number }} · {{ h.purok }}</option>
+    {% endfor %}</select></div>
+  <div class="full">
+    <label style="display:inline">
+      <input type="checkbox" name="is_head" style="width:auto" {{ 'checked' if r and r.is_head }}> Head of household
+    </label>
+    &nbsp;&nbsp;
+    <label style="display:inline">
+      <input type="checkbox" name="is_indigent" style="width:auto" {{ 'checked' if r and r.is_indigent }}> Indigent
+    </label>
+    <label style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" name="is_student" style="width:auto" {{ 'checked' if r and r.is_student }}> Student
+    </label>
+    <label style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" name="is_pwd" style="width:auto" {{ 'checked' if r and r.is_pwd }}> PWD
+    </label>
+    <label style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" name="is_4ps" style="width:auto" {{ 'checked' if r and r.is_4ps }}> 4Ps
+    </label>
+    <label style="display:flex;gap:6px;align-items:center">
+      <input type="checkbox" name="is_ip" style="width:auto" {{ 'checked' if r and r.is_ip }}> IP
+    </label>
+  </div>
+  <div class="full">
+    <label for="photo">Resident Photo</label>
+    <input id="photo" type="file" name="photo" accept="image/*">
+    <p class="field-hint">{{ 'Leave blank to keep the current photo.' if r and r.photo else 'No photo on file yet.' }} JPG, PNG or GIF, up to 10MB.</p>
+  </div>
+  <div class="full">
+    <button class="btn" type="submit">Save</button>
+    <a class="btn ghost" href="{{ url_for('residents') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

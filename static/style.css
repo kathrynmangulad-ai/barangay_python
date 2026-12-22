@@ -1,0 +1,99 @@
+/* Additions on top of the system's own stylesheet (assets/css/style.css,
+   copied from the PHP system). Only what that file does not already cover:
+   the dashboard tiles, the status pills, and the printed certificate sheet.
+   Nothing here restyles the app shell, the tables or the forms. */
+
+/* dashboard tiles */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:26px}
+.cards .card{padding:16px 18px}
+.card .n{font-size:30px;font-weight:700;color:var(--heading);line-height:1.1}
+.card .l{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+
+/* page lede and small hints */
+.lede{margin:0 0 20px;font-size:14px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+
+/* a row of controls above a table */
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.bar form.bar{margin-bottom:0}
+.bar input,.bar select{width:auto}
+
+/* button variants this port uses */
+.btn.ghost{background:transparent;color:var(--brand,#1B6B4C);border:1px solid currentColor}
+.btn.small{padding:5px 11px;font-size:12.5px}
+
+/* two-column forms */
+form.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 18px}
+form.grid .full{grid-column:1/-1}
+
+/* status pills */
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.Pending{background:#FBE9CF;color:#8A5B14}
+.Processing{background:#D6E8F5;color:#1C4E73}
+.Released{background:#D8EDDF;color:#1B6B4C}
+.Open{background:#FBE0D3;color:#B4541E}
+.Resolved{background:#D8EDDF;color:#1B6B4C}
+
+/* notices used by the admin pages */
+.notice{background:#EAF3EE;border:1px solid #BBD9C8;border-left:4px solid #1B6B4C;
+  padding:10px 14px;border-radius:6px;margin:14px 0;font-size:14px;color:#1B4332}
+.notice.warn{background:#FDF3E2;border-color:#EBD3A2;border-left-color:#E8B74A;color:#6B4A12}
+
+/* the printed certificate and KP Form 7 - plain paper, not the app chrome */
+.sheet{background:#fff;color:#2B3A33;max-width:760px;margin:30px auto;padding:60px 64px;
+  border:1px solid #DED7C4}
+.sheet h2{text-align:center;color:#103D2C;letter-spacing:2px;margin:26px 0}
+.sheet .seal{text-align:center;font-size:13px;line-height:1.7;color:#6C7A72}
+.sheet p{font-size:15.5px;line-height:1.9;text-align:justify}
+.sign{margin-top:64px;text-align:right}
+.sign b{border-top:1px solid #333;padding-top:6px;display:inline-block;min-width:260px;text-align:center}
+
+@media print{
+  .sidebar,.topbar,.sidebar-backdrop,.noprint{display:none !important}
+  .app,.main,.page{display:block;margin:0;padding:0;background:#fff;box-shadow:none;border:0}
+  .sheet{border:0;margin:0}
+}
+
+/* the collapsible demo-account note on the sign-in card (not in the PHP:
+   these credentials only exist in this local copy) */
+.auth__demo{margin-top:14px;font-size:12.5px;opacity:.75}
+.auth__demo summary{cursor:pointer}
+.auth__demo p{margin:8px 0 0;line-height:1.7}
+.alert-info{background:#EAF2F8;border:1px solid #BBD4E6;border-left:4px solid #0E7490;
+  padding:10px 14px;border-radius:6px;margin:0 0 14px;font-size:13.5px;color:#14415C}
+
+/* Certificate letterhead, following includes/certificate.php:
+   municipal seal and Bagong Pilipinas on the left, the place block in the
+   middle, the barangay seal on the right, the plain round seal faint behind
+   the text. A three-column grid, so the seal can never ride over the centre
+   text however wide its ribbons are. */
+.sheet{position:relative}
+.sheet__head{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;column-gap:3mm;margin-bottom:4mm}
+.sheet__logos-left{justify-self:start;display:flex;align-items:center;gap:3.5mm}
+.sheet__logos-left img{display:block;height:22mm;width:auto;object-fit:contain}
+.sheet__logos-left .bp{height:21mm}
+
+/* Sized and nudged by the inline style the server computes from the seal's
+   measured geometry: the MEDALLION is 23mm tall and its centre sits on the
+   row's centre line, so the ribbons hang past it without moving anything. */
+.seal-barangay{justify-self:end;display:block;height:28mm;width:auto;object-fit:contain}
+.seal-barangay--round{height:22mm;transform:none}
+
+.sheet__head .cert-heading{text-align:center;max-width:84mm;margin:0;color:#222}
+.sheet__head .cert-heading .line{display:block;font-size:11pt;line-height:1.4;letter-spacing:.02em}
+.sheet__head .cert-heading .barangay{display:block;margin-top:1.6mm;font-size:15pt;
+  line-height:1.2;letter-spacing:.05em;font-weight:700;color:#111}
+
+.office-band{text-align:center;font-size:10.5pt;letter-spacing:.08em;
+  color:#4A5A51;margin:0 0 2mm;text-transform:uppercase}
+
+.sheet__watermark{position:absolute;left:50%;top:52%;width:52%;
+  transform:translate(-50%,-50%);opacity:.08;pointer-events:none;z-index:0}
+.sheet > *:not(.sheet__watermark){position:relative;z-index:1}
+
+@media print{
+  .sheet__watermark{opacity:.07;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+

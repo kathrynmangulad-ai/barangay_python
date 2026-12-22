@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Document requests</h1>
+<p class="lede">Every request has a status, so nothing sits forgotten.</p>
+<div class="bar">
+  <a class="btn ghost small {{ 'on' if not status }}" href="{{ url_for('documents') }}">All</a>
+  {% for st in ['Pending','Processing','Released'] %}
+  <a class="btn ghost small" href="{{ url_for('documents', status=st) }}">{{ st }}</a>
+  {% endfor %}
+  <a class="btn" href="{{ url_for('document_new') }}" style="margin-left:auto">New request</a>
+</div>
+{% if rows %}
+<table>
+  <tr><th>Resident</th><th>Document</th><th>Purpose</th><th>Requested</th>
+      <th>Status</th><th></th></tr>
+  {% for d in rows %}
+  <tr>
+    <td>{{ d.first_name }} {{ d.last_name }}</td>
+    <td>{{ d.doc_type }}</td>
+    <td>{{ d.purpose }}</td>
+    <td>{{ d.requested_on }}</td>
+    <td><span class="pill {{ d.status }}">{{ d.status }}</span>
+        {% if d.released_on %}<br><span class="tag">released {{ d.released_on }}</span>{% endif %}</td>
+    <td style="white-space:nowrap">
+      {% if d.status != 'Released' %}
+      <form method="post" action="{{ url_for('document_advance', did=d.id) }}" style="display:inline">
+  {{ csrf_input() }}
+        <button class="btn small" type="submit">
+          {{ 'Start processing' if d.status == 'Pending' else 'Release' }}</button>
+      </form>
+      {% else %}
+      <a class="btn ghost small" href="{{ url_for('document_print', did=d.id) }}">Print</a>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<div class="empty">Nothing in this tab.</div>{% endif %}
+{% endblock %}

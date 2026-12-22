@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="noprint bar">
+  <a class="btn ghost" href="{{ url_for('blotters') }}">Back</a>
+  <span class="lede" style="margin:0">KP Form No. 7 &mdash; Complaint. Use your browser's Print.</span>
+</div>
+<div class="sheet">
+  {% if logos.watermark %}
+  <img class="sheet__watermark" src="{{ logos.watermark }}" alt="" aria-hidden="true">
+  {% endif %}
+  <div class="sheet__head">
+    <div class="sheet__logos-left">
+      {% if logos.municipal %}<img class="seal-municipal" src="{{ logos.municipal }}" alt="Seal of the Municipality of {{ brgy.municipality }}">{% endif %}
+      {% if logos.bagong %}<img class="bp" src="{{ logos.bagong }}" alt="Bagong Pilipinas">{% endif %}
+    </div>
+    <div class="cert-heading">
+      <span class="line">Republic of the Philippines</span>
+      <span class="line">Province of {{ brgy.province }}</span>
+      <span class="line">Municipality of {{ brgy.municipality }}</span>
+      <span class="barangay">{{ brgy.name }}</span>
+    </div>
+    {% if logos.seal %}
+    <img class="seal-barangay{{ ' seal-barangay--round' if logos.seal_round }}"
+         src="{{ logos.seal }}"
+         {% if logos.seal_style %}style="{{ logos.seal_style }}"{% endif %}
+         alt="Seal of {{ brgy.name }}">
+    {% else %}<span></span>{% endif %}
+  </div>
+  <div class="office-band">OFFICE OF THE LUPONG TAGAPAMAYAPA</div>
+
+  <p style="text-align:right;margin-top:28px"><b>KP Form No. 7</b></p>
+
+  <table style="border:0;background:none;margin-top:10px">
+    <tr><td style="border:0;width:55%">
+      <b>{{ b.complainant }}</b><br>
+      <span style="font-size:13px;color:#6C7A72">Complainant/s</span><br><br>
+      &mdash; against &mdash;<br><br>
+      <b>{{ b.respondent }}</b><br>
+      <span style="font-size:13px;color:#6C7A72">Respondent/s</span>
+    </td><td style="border:0;vertical-align:top">
+      Barangay Case No. <b>{{ b.case_no }}</b><br>
+      For: <b>{{ b.relief_sought }}</b>
+    </td></tr>
+  </table>
+
+  <h2 style="margin:34px 0 18px">COMPLAINT</h2>
+  <p>I/We hereby complain against the above-named respondent/s for having violated
+     my/our rights and interests in the following manner:</p>
+  <p style="margin-top:14px">{{ b.narration }}</p>
+  <p style="margin-top:18px">
+    THEREFORE, I/we pray that the following relief/s be granted to me/us in
+    accordance with law and/or equity: <b>{{ b.relief_sought }}</b>.
+  </p>
+
+  <p style="margin-top:34px">Made this {{ b.filed_on }} at {{ brgy.name }},
+     {{ brgy.municipality }}, {{ brgy.province }}.</p>
+
+  <div class="sign" style="margin-top:56px">
+    <b>{{ b.complainant }}</b><br>
+    <span style="font-size:13px;color:#6C7A72">Complainant/s</span>
+  </div>
+
+  <p style="margin-top:44px">Received and filed this {{ b.filed_on }}.</p>
+  <div class="sign" style="margin-top:44px">
+    <b>{{ brgy.captain }}</b><br>
+    <span style="font-size:13px;color:#6C7A72">Punong Barangay / Lupon Chairman</span>
+  </div>
+</div>
+{% endblock %}

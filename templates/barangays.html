@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Barangays</h1>
+<p class="lede">{{ rows|length }} barangay{{ '' if rows|length == 1 else 's' }}. The
+Punong Barangay named here is the signatory printed on that barangay's certificates.</p>
+<div class="bar">
+  <form class="bar" style="margin:0" method="get">
+    <input name="q" value="{{ q }}" placeholder="Search barangay" style="width:260px">
+    <button class="btn ghost" type="submit">Search</button>
+    {% if q %}<a class="btn ghost" href="{{ url_for('barangays') }}">Clear</a>{% endif %}
+  </form>
+</div>
+<table>
+  <tr><th>ID</th><th>Barangay</th><th>Punong Barangay</th><th>Residents</th>
+      <th>Households</th><th>Students</th><th>PWD</th><th>Seniors</th>
+      <th>4Ps</th><th>IP</th></tr>
+  {% for b in rows %}
+  <tr>
+    <td>{{ b.id }}</td>
+    <td>{{ b.name }}</td>
+    <td>
+      <form method="post" style="display:flex;gap:6px;align-items:center;margin:0">
+  {{ csrf_input() }}
+        <input type="hidden" name="action" value="set_captain">
+        <input type="hidden" name="barangay_id" value="{{ b.id }}">
+        <label class="sr-only" for="captain-{{ b.id }}">Punong Barangay of {{ b.name }}</label>
+        <input id="captain-{{ b.id }}" name="punong_barangay" maxlength="150"
+               placeholder="e.g. Juan A. Dela Cruz" value="{{ b.captain or '' }}"
+               style="min-width:200px">
+        <button class="btn ghost small" type="submit">Save</button>
+      </form>
+    </td>
+    <td>{{ b.residents }}</td><td>{{ b.households }}</td><td>{{ b.students }}</td>
+    <td>{{ b.pwd }}</td><td>{{ b.seniors }}</td><td>{{ b.fourps }}</td><td>{{ b.ip }}</td>
+  </tr>
+  {% endfor %}
+  <tr style="font-weight:700;background:rgba(0,0,0,.04)">
+    <td>—</td><td>Total ({{ rows|length }})</td><td></td>
+    <td>{{ total.residents }}</td><td>{{ total.households }}</td>
+    <td>{{ total.students }}</td><td>{{ total.pwd }}</td><td>{{ total.seniors }}</td>
+    <td>{{ total.fourps }}</td><td>{{ total.ip }}</td>
+  </tr>
+</table>
+
+<h2 style="margin-top:28px">Add a barangay</h2>
+<form method="post" class="card" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+  {{ csrf_input() }}
+  <input type="hidden" name="action" value="add">
+  <div><label for="bn">Barangay name</label><input id="bn" name="barangay_name" required></div>
+  <div><label for="bm">Municipality</label><input id="bm" name="municipality" value="{{ brgy.municipality }}"></div>
+  <div><label for="bp">Province</label><input id="bp" name="province" value="{{ brgy.province }}"></div>
+  <button class="btn" type="submit">Add</button>
+</form>
+{% endblock %}

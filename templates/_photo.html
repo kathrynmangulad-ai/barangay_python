@@ -1,0 +1,15 @@
+{#  Photo chip: the resident's photo, or their initials, with the small
+    male/female badge over it — the same cell pages/residents.php renders. #}
+{% macro chip(r, size='avatar--sm') -%}
+<span class="photo-chip">
+  {%- if r.photo %}
+  <img class="avatar {{ size }}" src="{{ url_for('resident_photo', name=r.photo.split('/')[-1]) }}" alt="">
+  {%- else %}
+  <span class="avatar {{ size }}" aria-hidden="true">{{ initials_of(r.last_name, r.first_name) }}</span>
+  {%- endif %}
+  {%- if r.sex in ('M', 'F') %}
+  {%- set s = 'male' if r.sex == 'M' else 'female' %}
+  <span class="photo-chip__sex photo-chip__sex--{{ s }}" title="{{ s|capitalize }}" aria-label="{{ s|capitalize }}">{{ icon(s) }}</span>
+  {%- endif %}
+</span>
+{%- endmacro %}

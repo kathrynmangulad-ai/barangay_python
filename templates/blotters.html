@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Blotter records</h1>
+<p class="lede">Entries are archived, never deleted. {{ rows|selectattr('status','equalto','Open')|list|length }} still open.</p>
+<div class="bar"><a class="btn" href="{{ url_for('blotter_new') }}">File a blotter entry</a></div>
+{% if rows %}
+<table>
+  <tr><th>Case no.</th><th>Filed</th><th>Complainant</th><th>Respondent</th>
+      <th>Relief sought</th><th>Status</th><th></th></tr>
+  {% for b in rows %}
+  <tr>
+    <td>{{ b.case_no }}</td>
+    <td>{{ b.filed_on }}</td>
+    <td>{{ b.complainant }}</td>
+    <td>{{ b.respondent }}</td>
+    <td>{{ b.relief_sought }}</td>
+    <td><span class="pill {{ b.status }}">{{ b.status }}</span></td>
+    <td style="white-space:nowrap">
+      <a class="btn ghost small" href="{{ url_for('blotter_kp7', bid=b.id) }}">KP Form 7</a>
+      {% if b.status == 'Open' %}
+      <form method="post" action="{{ url_for('blotter_resolve', bid=b.id) }}">
+  {{ csrf_input() }}
+        <button class="btn ghost small" type="submit">Mark resolved</button>
+      </form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<div class="empty">No blotter entries yet.</div>{% endif %}
+{% endblock %}

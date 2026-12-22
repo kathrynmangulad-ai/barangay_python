@@ -1,0 +1,265 @@
+/* A4 certificate sheet — lifted verbatim from the <style> block of
+   includes/certificate.php, so the printed page matches the PHP system
+   millimetre for millimetre. Only the screen toolbar rules were dropped;
+   this port has its own page chrome. */
+@page { size: A4 portrait; margin: 0; }
+
+    :root {
+        --maroon-1: #4E0A0E;
+        --maroon-2: #8C1C22;
+        --tan: #C9A27C;
+        --orange-1: #F08A3E;
+        --orange-2: #E2701F;
+        --ink: #1B1B1B;
+        --uncial: "Uncial Antiqua", "Lucida Calligraphy", Georgia, serif;
+        --script: "Fondamento", "Lucida Calligraphy", "Apple Chancery", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+        background: #E9EAEE;
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* ---- Screen toolbar ---------------------------------------------- */
+    .toolbar {
+        position: sticky; top: 0; z-index: 10;
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+        padding: 10px 12px; background: #fff; border-bottom: 1px solid #D9DCE3;
+    }
+    .toolbar .btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 9px 14px; border-radius: 9px; border: 1px solid #CBD2DC;
+        background: #fff; color: #1F2937; text-decoration: none; cursor: pointer;
+        font-family: inherit; font-size: 13.5px; font-weight: 600; line-height: 1;
+    }
+    .toolbar .btn:hover { background: #F3F4F6; }
+    .toolbar .btn--primary { background: #8C1C22; border-color: #8C1C22; color: #fff; }
+    .toolbar .btn--primary:hover { background: #6E141A; }
+    .toolbar .btn[disabled] { opacity: .6; cursor: progress; }
+    .toolbar .meta { font-size: 12.5px; color: #4B5563; margin-right: auto; }
+    .hints {
+        max-width: 794px; margin: 12px auto 0; padding: 10px 14px; border-radius: 10px;
+        background: #FFF7E6; border: 1px solid #F3D8A6; color: #6B4A12; font-size: 13px; line-height: 1.5;
+    }
+    .hints p { margin: 2px 0; }
+    .hints code { background: #fff; padding: 1px 4px; border-radius: 4px; }
+
+    /* ---- The A4 sheet ------------------------------------------------- */
+    .sheet-wrap { padding: 16px 0 32px; }
+    .sheet-scale { width: 210mm; margin: 0 auto; transform-origin: top left; }
+    .sheet {
+        position: relative; overflow: hidden;
+        width: 210mm; height: 297mm;
+        background: #fff;
+        box-shadow: 0 6px 28px rgba(0, 0, 0, .18);
+    }
+
+    /* Maroon header band with a slanted tan edge (drops ~4.5mm left to right).
+       Built from a slightly rotated block (not an SVG or angled gradient) so
+       the PDF renderer draws it exactly like the browser does. */
+    .band { position: absolute; top: 0; left: 0; width: 210mm; height: 17mm; overflow: hidden; }
+    .band__fill {
+        position: absolute; left: -3mm; top: -12mm; width: 220mm; height: 21.7mm;
+        background: linear-gradient(90deg, var(--maroon-1), var(--maroon-2) 55%, #5E0E13);
+        border-bottom: 1.7mm solid var(--tan);
+        transform: rotate(1.23deg); transform-origin: 3mm 100%;
+    }
+    .band__fill::after {
+        content: ""; position: absolute; left: 0; right: 0; bottom: -2.3mm; height: .6mm;
+        background: rgba(122, 22, 27, .55);
+    }
+
+    /* Header row: left logos | heading | barangay seal, on one centre line.
+       Same 9mm side margins as the orange bar; the heading is centred on the
+       page. Ribbon seals get their measured size and nudge inline. */
+    .header-row {
+        position: absolute; left: 9mm; right: 9mm; top: 17.5mm;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center; column-gap: 3mm;
+    }
+    .left-logos { justify-self: start; display: flex; align-items: center; gap: 3.5mm; }
+    .left-logos img { display: block; height: 25mm; width: auto; object-fit: contain; }
+    .left-logos .bp { height: 24mm; }
+    .seal-barangay { justify-self: end; display: block; height: 32.3mm; width: auto; object-fit: contain; }
+    /* A plain round seal (no ribbons) is centred as-is, at the municipal seal's height. */
+    .seal-barangay--round { height: 25mm; transform: none; }
+
+    .heading { max-width: 84mm; text-align: center; font-family: var(--script); color: #222; }
+    .heading .line { display: block; font-size: 11.5pt; line-height: 1.38; letter-spacing: .02em; }
+    .heading .barangay { display: block; margin-top: 1.6mm; font-size: 17pt; line-height: 1.2; letter-spacing: .06em; color: #111; }
+    .heading .barangay--long { font-size: 15pt; letter-spacing: .04em; }
+    .heading .barangay--xlong { font-size: 13.5pt; letter-spacing: .02em; }
+
+    .banner {
+        position: absolute; left: 9mm; right: 9mm; top: 55mm; height: 8.5mm;
+        border-radius: 1.5mm;
+        background: linear-gradient(180deg, var(--orange-1), var(--orange-2));
+        box-shadow: 0 1.2mm 1.6mm rgba(0, 0, 0, .28);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--uncial); font-size: 12pt; letter-spacing: .05em; color: #2A1A10;
+    }
+
+    .watermark {
+        position: absolute; left: 50%; top: 100mm; width: 142mm; height: 142mm;
+        margin-left: -71mm; object-fit: contain; opacity: .16; pointer-events: none;
+    }
+
+    .title {
+        position: absolute; left: 0; right: 0; top: 76mm; margin: 0;
+        text-align: center; font-family: var(--uncial); font-weight: 400;
+        font-size: 21pt; letter-spacing: .01em; color: #0E0E0E;
+    }
+    .title .of { font-family: var(--script); font-style: italic; font-size: 14pt; padding: 0 .6mm; }
+
+    /* Body, signatory and control number flow top to bottom, so a long name
+       or barangay wraps without ever overlapping the signature. */
+    .body {
+        position: absolute; top: 104mm;
+        font-family: var(--script); font-size: 12pt; line-height: 1.6; color: #151515;
+    }
+    .body p { margin: 0 0 6.2mm; text-align: justify; }
+    .body p.left { text-align: left; }   /* paragraphs with several fill-in blanks */
+    .body .indent { text-indent: 14mm; }
+    .body .salutation { margin-bottom: 12mm; }
+    .fill {
+        display: inline-block; min-width: 72mm; padding: 0 2mm; text-indent: 0;
+        border-bottom: 1px solid #111; text-align: center; line-height: 1.3;
+        font-weight: 700; letter-spacing: .02em;
+    }
+    .fill--short { min-width: 21mm; }
+    .fill--month { min-width: 42mm; }
+    .fill--age { min-width: 13mm; }
+    .fill--place { min-width: 44mm; }
+    .fill--wide { min-width: 90mm; text-align: left; }
+    .fill--route { min-width: 100mm; text-align: left; }
+
+    /* Animal details table (Animal Travel Pass). */
+    .animals { width: 100%; border-collapse: collapse; background: none; margin: 1mm 0 5mm; font-size: 10.5pt; }
+    .animals th {
+        background: none; color: #151515; border: 0; padding: 1mm 1.5mm; text-align: center;
+        font-family: var(--script); font-size: 10pt; font-weight: 700; letter-spacing: .02em; text-transform: none;
+    }
+    .animals td { border: 0; padding: .6mm 1.5mm; background: none; }
+    .animals .fill { display: block; min-width: 0; min-height: 6mm; font-weight: 400; }
+    .body p.center { text-align: center; text-indent: 0; }
+
+    /* Numbered attestations (Affidavit of Solo Parent). */
+    .attest { margin: 4mm 0 6mm 9mm; padding-left: 7mm; }
+    .attest li { margin-bottom: 1.5mm; text-align: justify; }
+    .issued { margin-top: 12mm !important; }
+
+    /* Compact spacing for longer certificates (e.g. the Barangay Permit). */
+    .body--compact { top: 98mm; line-height: 1.5; }
+    .body--compact p { margin-bottom: 4mm; }
+    .body--compact .salutation { margin-bottom: 7mm; }
+    .body--compact .issued { margin-top: 6mm !important; }
+    .body--compact .signatory { margin-top: 15mm; }
+    .body--compact .control { margin-top: 9mm; }
+
+    /* "To wit:" options with their specify lines (Barangay Permit). */
+    .towit { margin: 0 0 4mm; }
+    .towit__label { margin: 0 0 1mm !important; }
+    .towit__item { display: grid; grid-template-columns: 11mm 1fr; margin-top: 2.5mm; }
+    .towit__box { font-family: "Segoe UI Symbol", "DejaVu Sans", Arial, sans-serif; font-weight: 700; }
+    .towit__lines { margin: .5mm 0 0 48mm; width: 72mm; }
+    .towit__lines .line {
+        display: block; min-height: 6.2mm; line-height: 6.2mm;
+        border-bottom: 1px solid #3D62A8; text-align: center; font-weight: 700;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .signatory { margin: 24mm 0 0 54mm; width: 100mm; text-align: center; }
+    .signatory .name {
+        display: inline-block; min-width: 72mm; min-height: 6mm;
+        font-family: var(--script); font-weight: 700; font-size: 12.5pt; letter-spacing: .03em;
+        border-bottom: 1px solid #111; line-height: 1.3;
+    }
+    .signatory .role {
+        display: block; text-align: right; padding-right: 3mm; margin-top: 1mm;
+        font-family: var(--script); font-style: italic; font-size: 11pt;
+    }
+    .signatory--center { margin-left: auto; margin-right: auto; }
+    .signatory--center .role { text-align: center; padding-right: 0; }
+
+    .control { margin-top: 16mm; font-family: var(--script); font-size: 10pt; line-height: 1.75; }
+    .control .val { display: inline-block; min-width: 47mm; border-bottom: 1px solid #111; padding: 0 1.5mm; font-weight: 700; }
+    .control .blank { display: inline-block; min-width: 40mm; border-bottom: 1px solid #111; }
+    .control .at { text-decoration: underline; }
+    /* Labels in one column, values lined up after them (Certification). */
+    .control--grid > div { display: grid; grid-template-columns: 34mm 62mm; align-items: end; }
+    .control--grid .val, .control--grid .blank { min-width: 0; width: 100%; }
+    .control--grid .at { justify-self: start; }
+
+    .validity {
+        position: absolute; right: 12mm; bottom: 9mm;
+        font-family: var(--script); font-style: italic; font-size: 9pt; line-height: 1.45; color: #333;
+    }
+
+    /* ---- Plain letterhead (Certification) ------------------------------ */
+    .sheet--plain .header-row { top: 5mm; left: 36mm; right: 36mm; }
+    .sheet--plain .left-logos img, .sheet--plain .seal-barangay--round { height: 21mm; }
+    .heading--plain .line { font-size: 10.5pt; line-height: 1.45; letter-spacing: .03em; }
+    .sheet--plain .banner { top: 36mm; left: 20mm; right: 24mm; height: 6.5mm; font-size: 9.5pt; }
+    .sheet--plain .title { top: 50mm; font-size: 19pt; }
+    .sheet--plain .body { top: 66mm; }
+
+    /* Personal details table + 2x2 photo (Certification). */
+    .body .caps { text-transform: uppercase; font-weight: 700; letter-spacing: .02em; }
+    .info { display: flex; justify-content: space-between; align-items: flex-start; margin: 5mm 0 2mm; }
+    .info table { border-collapse: collapse; background: none; width: auto; font-size: 11pt; }
+    .info td { padding: .9mm 0; border: 0; vertical-align: bottom; background: none; }
+    .info td.k { width: 37mm; font-size: 10pt; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    .info td.c { width: 6mm; }
+    .info .fill { min-width: 68mm; text-align: left; font-weight: 400; }
+    .photo-box {
+        width: 45mm; height: 45mm; margin-top: 3mm; flex: none;
+        border: 1.3px solid #111; display: flex; align-items: center; justify-content: center;
+        font-size: 15pt; letter-spacing: .1em; overflow: hidden; background: #fff;
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sig-line { width: 62mm; margin: 2mm 4mm 5mm auto; text-align: center; font-size: 9.5pt; font-weight: 700; }
+    .sig-line::before { content: ""; display: block; height: 9mm; border-bottom: 1px solid #111; margin-bottom: 1.2mm; }
+
+    /* Staff can click underlined values to edit them on screen; the hint
+       outline never prints or goes into the PDF. */
+    body.can-edit [data-edit] { cursor: text; outline: 1px dashed rgba(201, 162, 124, .9); outline-offset: 1px; }
+    body.can-edit [data-edit]:hover, body.can-edit [data-edit]:focus { background: rgba(255, 236, 196, .55); outline-style: solid; }
+    body.exporting [data-edit] { outline: none !important; background: none !important; }
+    .toolbar .edit-note { width: 100%; text-align: center; font-size: 12px; color: #6B7280; }
+
+    @media print {
+        [data-edit] { outline: none !important; background: none !important; }
+        body { background: #fff; }
+        .toolbar, .hints { display: none !important; }
+        .sheet-wrap { padding: 0; }
+        .sheet-scale { transform: none !important; width: auto; margin: 0; height: auto !important; }
+        .sheet { box-shadow: none; }
+    }
+
+/* Page chrome for this port, in place of the PHP's toolbar block. */
+.cert-bar{
+    position:sticky; top:0; z-index:10;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;
+    padding:10px 12px; background:#fff; border-bottom:1px solid #D9DCE3;
+}
+.cert-bar .btn{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:9px 14px; border-radius:9px; border:1px solid #CBD2DC;
+    background:#fff; color:#1F2937; text-decoration:none; cursor:pointer;
+    font-family:inherit; font-size:13.5px; font-weight:600; line-height:1;
+}
+.cert-bar .btn:hover{background:#F3F4F6}
+.cert-bar .btn--primary{background:#8C1C22; border-color:#8C1C22; color:#fff}
+.cert-bar .btn--primary:hover{background:#6E141A}
+.cert-bar .meta{font-size:12.5px; color:#4B5563; margin-right:auto}
+.cert-bar .edit-note{width:100%; text-align:center; font-size:12px; color:#6B7280}
+[data-edit]{outline:1px dashed rgba(201,162,124,.9); outline-offset:1px; cursor:text}
+[data-edit]:hover,[data-edit]:focus{background:rgba(255,236,196,.55); outline-style:solid}
+@media print{
+    .cert-bar,.noprint{display:none !important}
+    [data-edit]{outline:none !important; background:none !important}
+}

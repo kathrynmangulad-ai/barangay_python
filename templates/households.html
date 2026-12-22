@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Households</h1>
+<p class="lede">{{ rows|length }} households. A family reads as one record instead of twelve loose entries.</p>
+<table>
+  <tr><th>Number</th><th>Purok</th><th>Address</th><th>Head</th><th>Members</th></tr>
+  {% for h in rows %}
+  <tr>
+    <td>{{ h.number }}</td>
+    <td>{{ h.purok }}</td>
+    <td>{{ h.address }}</td>
+    <td>{{ h.head or '—' }}</td>
+    <td>{{ h.members }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

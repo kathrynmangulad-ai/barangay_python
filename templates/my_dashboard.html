@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Kumusta, {{ me.first_name }}</h1>
+<p class="lede">Your own records at {{ brgy.name }}. Everything here is yours alone.</p>
+<div class="cards">
+  <div class="card"><div class="n">{{ docs|selectattr('status','equalto','Pending')|list|length
+      + docs|selectattr('status','equalto','Processing')|list|length }}</div>
+      <div class="l">Requests in progress</div></div>
+  <div class="card"><div class="n">{{ docs|selectattr('status','equalto','Released')|list|length }}</div>
+      <div class="l">Released</div></div>
+  <div class="card"><div class="n">{{ blotters|length }}</div><div class="l">Blotter entries</div></div>
+  <div class="card"><div class="n">{{ me.hh_number or '—' }}</div><div class="l">Household</div></div>
+</div>
+<div class="bar">
+  <a class="btn" href="{{ url_for('my_document_request') }}">Request a document</a>
+  <a class="btn ghost" href="{{ url_for('my_blotter_request') }}">File a blotter request</a>
+  <a class="btn ghost" href="{{ url_for('my_profile') }}">My profile</a>
+</div>
+
+<h1 style="font-size:19px">My document requests</h1>
+{% if docs %}
+<table style="margin-bottom:26px">
+  <tr><th>Document</th><th>Purpose</th><th>Requested</th><th>Status</th></tr>
+  {% for d in docs %}
+  <tr><td>{{ d.doc_type }}</td><td>{{ d.purpose }}</td><td>{{ d.requested_on }}</td>
+      <td><span class="pill {{ d.status }}">{{ d.status }}</span>
+      {% if d.released_on %}<br><span class="tag">ready {{ d.released_on }}</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<div class="empty" style="margin-bottom:26px">No document requests yet.</div>{% endif %}
+
+<h1 style="font-size:19px">Blotter entries naming me</h1>
+{% if blotters %}
+<table>
+  <tr><th>Case no.</th><th>Filed</th><th>Complainant</th><th>Respondent</th><th>Status</th></tr>
+  {% for b in blotters %}
+  <tr><td>{{ b.case_no }}</td><td>{{ b.filed_on }}</td><td>{{ b.complainant }}</td>
+      <td>{{ b.respondent }}</td><td><span class="pill {{ b.status }}">{{ b.status }}</span></td></tr>
+  {% endfor %}
+</table>
+{% else %}<div class="empty">None.</div>{% endif %}
+{% endblock %}

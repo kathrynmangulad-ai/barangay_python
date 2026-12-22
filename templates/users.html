@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Users</h1>
+
+{% if reset_link %}
+<div class="notice warn">
+  <strong>One-time password reset link</strong> — copy it now, it will not be shown again.
+  It expires in one hour and can be used once.<br>
+  <code style="word-break:break-all">{{ request.host_url.rstrip('/') }}{{ reset_link }}</code>
+</div>
+{% endif %}
+{% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+{% if create_error %}<div class="notice warn">{{ create_error }}</div>{% endif %}
+
+<nav class="tabs" aria-label="User categories" style="display:flex;flex-wrap:wrap;gap:6px;margin:14px 0">
+  {% for key, t in tabs.items() %}
+  <a class="btn {{ '' if key == tab else 'ghost' }} small"
+     href="{{ url_for('users', tab=key) }}"
+     {% if key == tab %}aria-current="page"{% endif %}>{{ t[0] }} ({{ counts[key] }})</a>
+  {% endfor %}
+</nav>
+
+{% if tab == 'pending' %}
+<p class="lede">These accounts are awaiting a decision and cannot sign in yet.
+Approving one moves it straight into its role category.</p>
+{% endif %}
+
+<div class="bar">
+  <form class="bar" style="margin:0" method="get">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <input name="q" value="{{ q }}" placeholder="Search username or name" style="width:260px">
+    <button class="btn ghost" type="submit">Search</button>
+    {% if q %}<a class="btn ghost" href="{{ url_for('users', tab=tab) }}">Clear</a>{% endif %}
+  </form>
+</div>
+
+{% if tab in ('admin', 'secretary') %}
+<form method="post" action="{{ url_for('users', tab=tab) }}" class="card"
+      style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end">
+  {{ csrf_input() }}
+  <input type="hidden" name="action" value="create">
+  <div><label for="cu">Username</label><input id="cu" name="username" required></div>
+  <div><label for="cp">Password</label><input id="cp" type="text" name="password" required></div>
+  <div><label for="cf">Full name</label><input id="cf" name="full_name" required></div>
+  <div><label for="ce">Email (optional)</label><input id="ce" type="email" name="email" placeholder="name@example.test"></div>
+  <div><label for="cr">Role</label>
+    <input id="cr" type="text" value="{{ 'Admin' if tab == 'admin' else 'Secretary' }}" readonly></div>
+  {% if tab == 'secretary' %}
+  <div><label for="cb">Barangay</label>
+    <select id="cb" name="barangay_id" required>
+      <option value="">Select barangay</option>
+      {% for b in barangays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <button class="btn" type="submit">Create {{ 'administrator' if tab == 'admin' else 'secretary' }}</button>
+</form>
+{% endif %}
+
+{% if rows %}
+<table>
+  <tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th>
+      <th>Barangay</th><th>Action</th></tr>
+  {% for u in rows %}
+  <tr>
+    <td>{{ u.username }}</td>
+    <td>{{ u.full_name }}</td>
+    <td>{{ u.email or '—' }}</td>
+    <td>{{ role_label(u.role) }}</td>
+    <td><span class="tag">{{ u.status|capitalize }}</span></td>
+    <td>{{ u.barangay_name or 'All barangays' }}</td>
+    <td style="white-space:nowrap">
+      {% macro act(action, label) %}
+      <form method="post" action="{{ url_for('users', tab=tab) }}" style="display:inline">
+  {{ csrf_input() }}
+        <input type="hidden" name="action" value="{{ action }}">
+        <input type="hidden" name="id" value="{{ u.id }}">
+        <button class="btn ghost small" type="submit">{{ label }}</button>
+      </form>
+      {% endmacro %}
+      {% if tab == 'deleted' %}
+        {{ act('restore', 'Restore') }}
+      {% else %}
+        {% if u.status == 'pending' %}{{ act('approve', 'Approve') }}{{ act('reject', 'Reject') }}
+        {% elif u.status == 'active' %}{{ act('suspend', 'Suspend') }}
+        {% else %}{{ act('activate', 'Activate') }}{% endif %}
+        {% if tab in ('admin', 'secretary') %}{{ act('reset', 'Reset link') }}{% endif %}
+        {% if tab != 'resident' %}
+        <a class="btn ghost small" href="{{ url_for('user_edit', uid=u.id) }}">Edit</a>
+        {% endif %}
+        {{ act('delete', 'Delete') }}
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="empty">No accounts in this category.</div>
+{% endif %}
+{% endblock %}

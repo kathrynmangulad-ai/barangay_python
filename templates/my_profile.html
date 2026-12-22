@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card profile-card" style="max-width:320px;margin-bottom:18px">
+  <div class="profile-card__head">
+    {% if me.photo %}
+    <img class="profile-card__photo" src="{{ url_for('resident_photo', name=me.photo.split('/')[-1]) }}" alt="">
+    {% else %}
+    <span class="profile-card__photo profile-card__photo--initials" aria-hidden="true">{{ initials_of(me.last_name, me.first_name) }}</span>
+    {% endif %}
+    <p class="profile-card__name">{{ me.first_name }} {{ me.last_name }}</p>
+  </div>
+</div>
+<h1>My profile</h1>
+<p class="lede">Held by {{ brgy.name }}. To correct anything here, ask the barangay secretary.</p>
+<table style="margin-bottom:26px">
+  <tr><th style="width:220px">Name</th><td>{{ me.first_name }} {{ me.middle_name or '' }} {{ me.last_name }}{{ ' ' ~ me.suffix if me.suffix }}</td></tr>
+  <tr><th>Date of birth</th><td>{{ me.birthdate }} ({{ me.birthdate|age }} years old)</td></tr>
+  <tr><th>Sex</th><td>{{ 'Male' if me.sex == 'M' else 'Female' }}</td></tr>
+  <tr><th>Civil status</th><td>{{ me.civil_status }}</td></tr>
+  <tr><th>Occupation</th><td>{{ me.occupation or '—' }}</td></tr>
+  <tr><th>Contact number</th><td>{{ me.contact or '—' }}</td></tr>
+  <tr><th>Household</th><td>{{ me.hh_number or '—' }}{{ ' · ' ~ me.address if me.address }}</td></tr>
+  <tr><th>Purok</th><td>{{ me.purok or '—' }}</td></tr>
+</table>
+
+<h1 style="font-size:19px">My household</h1>
+<table>
+  <tr><th>Name</th><th>Age</th><th>Sex</th><th>Relationship</th></tr>
+  {% for m in household %}
+  <tr><td>{{ m.first_name }} {{ m.last_name }}</td><td>{{ m.birthdate|age }}</td>
+      <td>{{ m.sex }}</td><td>{{ 'Head of household' if m.is_head else 'Member' }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

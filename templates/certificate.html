@@ -1,0 +1,241 @@
+{# The A4 certificate, cloned from includes/certificate.php and the per-type
+   files under documents/. The sheet, the maroon band, the slanted tan edge,
+   the orange office bar, the seals and the watermark are that layout; each
+   type's wording is reproduced from its own file. #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ d.doc_type }} &mdash; {{ c.full_name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Fondamento:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/certificate.css') }}">
+</head>
+<body>
+
+{% macro fill(text, mod='') -%}
+<span class="fill{% if mod %} fill--{{ mod }}{% endif %}" data-edit>{{ text }}</span>
+{%- endmacro %}
+
+<div class="cert-bar noprint">
+  <span class="meta">Control No. <strong>{{ c.control_no }}</strong></span>
+  <a class="btn" href="{{ url_for('documents') }}">&larr; Document Requests</a>
+  <button class="btn btn--primary" type="button" onclick="window.print()">Print</button>
+  <span class="edit-note">Tip: click any underlined value to correct or fill it in before printing (changes are not saved).</span>
+</div>
+
+<div class="sheet-wrap">
+  <div class="sheet-scale" id="sheet-scale">
+    <div class="sheet" id="certificate">
+
+      <div class="band" aria-hidden="true"><div class="band__fill"></div></div>
+      {% if logos.watermark %}
+      <img class="watermark" src="{{ logos.watermark }}" alt="" aria-hidden="true">
+      {% endif %}
+
+      <div class="header-row">
+        <div class="left-logos">
+          {% if logos.municipal %}<img class="seal-municipal" src="{{ logos.municipal }}" alt="Seal of the Municipality of {{ brgy.municipality }}">{% endif %}
+          {% if logos.bagong %}<img class="bp" src="{{ logos.bagong }}" alt="Bagong Pilipinas">{% endif %}
+        </div>
+
+        {% set brgy_len = ('Barangay ' ~ c.barangay)|length %}
+        <div class="heading">
+          <span class="line">Republic of the Philippines</span>
+          <span class="line">Province of {{ brgy.province }}</span>
+          <span class="line">Municipality of {{ brgy.municipality }}</span>
+          <span class="barangay{% if brgy_len > 26 %} barangay--xlong{% elif brgy_len > 21 %} barangay--long{% endif %}">Barangay {{ c.barangay }}</span>
+        </div>
+
+        {% if logos.seal %}
+        <img class="seal-barangay{{ ' seal-barangay--round' if logos.seal_round }}"
+             src="{{ logos.seal }}"
+             {% if logos.seal_style %}style="{{ logos.seal_style }}"{% endif %}
+             alt="Seal of Barangay {{ c.barangay }}">
+        {% else %}<span></span>{% endif %}
+      </div>
+
+      <div class="banner">OFFICE OF THE PUNONG BARANGAY</div>
+
+      {% set compact = c.kind in ('permit', 'animal') %}
+      {% set centred = c.kind in ('clearance', 'indigency', 'residency', 'permit', 'animal') %}
+
+      <h1 class="title">
+        {%- if c.kind == 'clearance' -%}{{ 'BUSINESS CLEARANCE' if d.doc_type == 'Business Clearance' else 'BARANGAY CLEARANCE' }}
+        {%- elif c.kind == 'permit' -%}BARANGAY PERMIT
+        {%- elif c.kind == 'residency' -%}CERTIFICATE <span class="of">of</span> RESIDENCY
+        {%- elif c.kind == 'indigency' -%}CERTIFICATE <span class="of">of</span> INDIGENCY
+        {%- elif c.kind == 'good_moral' -%}CERTIFICATION <span class="of">of</span> GOOD MORAL CHARACTER
+        {%- elif c.kind == 'solo_parent' -%}AFFIDAVIT <span class="of">of</span> SOLO PARENT
+        {%- elif c.kind == 'animal' -%}ANIMAL TRAVEL PASS
+        {%- endif -%}
+      </h1>
+
+      {% set m = {'clearance': (26, 26), 'indigency': (25, 25), 'residency': (26, 18),
+                  'good_moral': (22, 11), 'solo_parent': (25, 25),
+                  'permit': (25, 25), 'animal': (25, 25)}[c.kind] %}
+      <div class="body{{ ' body--compact' if compact }}" style="left:{{ m[0] }}mm;right:{{ m[1] }}mm">
+
+        {% if c.kind == 'clearance' %}
+        <p class="salutation">To whom it may concern:</p>
+        <p>THIS IS TO CERTIFY that {{ fill(c.name_upper) }}, {{ fill(c.age, 'age') }} years old,
+          {{ c.civil_status }}, Filipino citizen is a bonafide resident of {{ c.place_line }}.</p>
+        <p>Furthermore, {{ c.he_she }} has no derogatory records filed in this office as to this date.</p>
+        <p>This CERTIFICATION is issued upon the request of the above-named person for
+          {{ c.purpose }} and for whatever legal purpose/s it may serve {{ c.him_her }} best.</p>
+        <p class="issued">Given this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }} at {{ c.place_line }}.</p>
+
+        {% elif c.kind == 'indigency' %}
+        <p class="salutation">To whom it may concern:</p>
+        <p class="indent">THIS IS TO CERTIFY that {{ fill(c.name_upper) }} {{ fill(c.age, 'age') }} years old,
+          {{ c.civil_status }}, Filipino citizen is a bonafide resident of {{ c.place_line }}.</p>
+        <p class="indent">This is to certify that {{ c.he_she }} belongs to the indigent group based on the
+          records filed in this office.</p>
+        <p class="indent">This certification is issued upon the request of the above-named person for
+          {{ c.purpose }} and for whatever legal purpose it may serve.</p>
+        <p class="indent issued">Issued this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }} at {{ c.place_line }}.</p>
+
+        {% elif c.kind == 'residency' %}
+        <p class="salutation">To Whom It May Concern:</p>
+        <p class="indent">THIS IS TO CERTIFY that {{ fill(c.name_upper) }} {{ fill(c.age, 'age') }} years old,
+          is a bonafide resident of {{ c.place_line }} and as a law-abiding citizen in the community.</p>
+        <p class="indent">This CERTIFICATION is being issued upon the request of the above-named person for
+          whatever legal purpose it may serve.</p>
+        <p class="indent issued">Issued this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }} at {{ c.place_line }}.</p>
+
+        {% elif c.kind == 'good_moral' %}
+        <p class="salutation">To Whom It May Concern:</p>
+        <p class="indent">This is to certify that {{ fill(c.name_upper) }} {{ c.age }} years of age,
+          {{ c.civil_status }}, Filipino, and a bonafide resident of {{ c.place_line }}.</p>
+        <p class="indent">This is to certify further that the above-mentioned person is known to me to be a
+          person of Good Moral Character in our community and has no derogatory record in this
+          Barangay as of this date.</p>
+        <p class="indent">This certification is being issued upon the request of the above-named person for
+          whatever legal purpose it may serve.</p>
+        <p class="indent issued">Issued this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }} at {{ c.place_line }}.</p>
+
+        {% elif c.kind == 'solo_parent' %}
+        <p class="salutation">To Whom It May Concern:</p>
+        <p class="indent">I, {{ fill(c.captain_line) }} of legal age and the Barangay Chief Executive of
+          {{ c.place_line }} hereby attest that:</p>
+        <ol class="attest">
+          <li>That, {{ fill(c.full_name) }}, {{ fill(c.age, 'age') }} years old and resident of
+            {{ c.place_line }}.</li>
+          <li>That {{ c.he_she }} has {{ fill('', 'wide') }}.</li>
+          <li>That {{ c.he_she }} is not co-habiting with a co-parent or any other person who could help
+            {{ c.him_her }} in the daily sustenance and support of {{ c.his_her }} children.</li>
+          <li>That {{ c.he_she }} is a Solo Parent.</li>
+        </ol>
+        <p class="issued center">Issued this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }} at {{ c.place_line }}.</p>
+
+        {% elif c.kind == 'animal' %}
+        <p class="salutation">To whom it may concern:</p>
+        <p class="indent left">THIS IS TO CERTIFY that {{ fill(c.name_upper) }}, {{ fill(c.age, 'age') }} years old,
+          a bonafide resident of {{ c.place_line }}, is the lawful owner of the animal/s
+          described below and is hereby allowed to transport the same.</p>
+        <table class="animals">
+          <thead><tr><th>Kind of Animal</th><th>No. of Heads</th><th>Sex</th><th>Color / Markings</th></tr></thead>
+          <tbody>
+            {% for _ in range(3) %}
+            <tr><td>{{ fill('') }}</td><td>{{ fill('') }}</td><td>{{ fill('') }}</td><td>{{ fill('') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="left">From: {{ fill(c.place_line, 'route') }}<br>
+          To: {{ fill('', 'route') }}<br>
+          For the purpose of: {{ fill(c.purpose, 'route') }}</p>
+        <p class="indent">This is to certify further that the above-mentioned animal/s were not stolen and, as far
+          as the records of this office show, are free from any contagious or communicable disease.
+          This pass is issued upon the request of the above-named person for whatever legal purpose
+          it may serve {{ c.him_her }} best.</p>
+        <p class="indent issued">Issued this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }} at {{ c.place_line }}.</p>
+
+        {% elif c.kind == 'permit' %}
+        <p class="salutation">To whom it may concern:</p>
+        <p class="left">PERMIT is hereby granted to {{ fill(c.name_upper) }}, {{ fill(c.age, 'age') }} years old
+          a resident of Barangay {{ fill(c.barangay, 'place') }}, Municipality of {{ fill(brgy.municipality, 'place') }},
+          Province of {{ fill(brgy.province, 'place') }}.</p>
+        <div class="towit">
+          <p class="towit__label">To wit:</p>
+          {% for key, label, lines in [('business', 'to establish business, specify:', 2),
+                                       ('transport', 'to transport/travel, specify:', 2),
+                                       ('others', 'others, specify:', 1)] %}
+          <div class="towit__item">
+            <span class="towit__box">{{ '☒' if key == 'business' else '☐' }}</span>
+            <span>{{ label }}
+              <span class="towit__lines">
+                {% for _ in range(lines) %}<span class="line" data-edit>{{ c.purpose if key == 'business' and loop.first else '' }}</span>{% endfor %}
+              </span>
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        <p>This PERMIT is issued upon the request of the above-named person for whatever legal
+          purpose it may serve {{ c.him_her }} best.</p>
+        <p class="issued">Issued this {{ fill(c.day, 'short') }} day of {{ fill(c.month, 'month') }},
+          {{ c.year }}, at {{ c.place_line }}.</p>
+        {% endif %}
+
+        <div class="signatory{{ ' signatory--center' if centred }}">
+          <span class="name" data-edit>{{ c.captain_line }}</span>
+          <span class="role">Punong Barangay</span>
+        </div>
+
+        <div class="control">
+          {% if c.kind == 'clearance' %}<div><span class="k">OR No.:</span> <span class="blank"></span></div>{% endif %}
+          <div><span class="k">Control No.:</span> <span class="val" data-edit>{{ c.control_no }}</span></div>
+          <div><span class="k">Issued At:</span> <span class="at">{{ c.issued_at }}</span></div>
+          {% if c.kind in ('indigency', 'residency') %}
+          <div><span class="k">Issued On:</span> <span class="val">{{ c.issued_long }}</span></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="validity">
+        {%- if c.kind == 'clearance' -%}This clearance is void<br>Without Barangay Seal<br>Valid for Six (6) Months
+        {%- elif c.kind == 'permit' -%}This permit is void<br>Without Barangay Seal<br>Valid for Six (6) Months
+        {%- elif c.kind == 'indigency' -%}This Certificate is not<br>Valid without the<br>Barangay Seal
+        {%- elif c.kind == 'residency' -%}Not valid without the<br>Barangay Seal
+        {%- elif c.kind == 'good_moral' -%}Not valid without the official dry seal.
+        {%- elif c.kind == 'solo_parent' -%}Not Valid without the<br>Barangay Seal
+        {%- elif c.kind == 'animal' -%}This pass is void<br>without the Barangay Seal<br>Valid for three (3) days<br>from date of issue
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Shrink the A4 sheet to fit a narrow screen; printing is unaffected.
+   Same idea as the script in certificate.php. */
+(function () {
+    var box = document.getElementById('sheet-scale');
+    var sheet = document.getElementById('certificate');
+    function fit() {
+        box.style.transform = ''; box.style.height = '';
+        var avail = box.parentNode.clientWidth;
+        var w = sheet.offsetWidth;
+        if (w > avail) {
+            var k = avail / w;
+            box.style.transform = 'scale(' + k + ')';
+            box.style.height = (sheet.offsetHeight * k) + 'px';
+        }
+    }
+    window.addEventListener('resize', fit);
+    fit();
+    /* Staff can correct a value on screen before printing; nothing is saved. */
+    document.querySelectorAll('[data-edit]').forEach(function (el) {
+        el.setAttribute('contenteditable', 'true');
+    });
+})();
+</script>
+</body>
+</html>

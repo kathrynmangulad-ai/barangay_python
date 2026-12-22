@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Dashboard</h1>
+<p class="lede">As of {{ today }}. Sample data — no real residents.</p>
+<div class="cards">
+  <div class="card"><div class="n">{{ s.residents }}</div><div class="l">Residents</div></div>
+  <div class="card"><div class="n">{{ s.households }}</div><div class="l">Households</div></div>
+  <div class="card"><div class="n">{{ s.indigents }}</div><div class="l">Indigent</div></div>
+  <div class="card"><div class="n">{{ s.male }} / {{ s.female }}</div><div class="l">Male / Female</div></div>
+  <div class="card"><div class="n">{{ s.blotters_open }}</div><div class="l">Open blotter cases</div></div>
+  <div class="card"><div class="n">{{ s.pending + s.processing }}</div><div class="l">Documents in progress</div></div>
+</div>
+
+<h1 style="font-size:19px">Residents by purok</h1>
+<table style="margin-bottom:26px">
+  <tr><th>Purok</th><th>Residents</th></tr>
+  {% for p in by_purok %}<tr><td>{{ p.purok }}</td><td>{{ p.n }}</td></tr>{% endfor %}
+</table>
+
+<h1 style="font-size:19px">Latest document requests</h1>
+<table>
+  <tr><th>Resident</th><th>Document</th><th>Requested</th><th>Status</th></tr>
+  {% for d in recent %}
+  <tr>
+    <td>{{ d.first_name }} {{ d.last_name }}</td>
+    <td>{{ d.doc_type }}</td>
+    <td>{{ d.requested_on }}</td>
+    <td><span class="pill {{ d.status }}">{{ d.status }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

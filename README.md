@@ -1,0 +1,133 @@
+# Barangay Profiling — Python port
+
+A working local version of the barangay records system, in Python.
+Flask + SQLite, server-rendered pages. No database server to install.
+
+Covers: resident and household profiling, blotter records, document requests
+moving Pending -> Processing -> Released with a printable certificate and KP
+Form 7, the resident portal, and the staff side of it - barangays and their
+Punong Barangay, user accounts, resident-account approval, and the yearly
+snapshot.
+
+All 31 barangays of Sto. Niño, Cagayan are seeded, taken from the PHP system's
+own `database/seed.sql`, with Centro Sur carrying the Punong Barangay that seed
+records. An administrator sees all of them; a secretary only their own.
+
+## Run it
+
+    cd BrgyProfilingPython
+    python3 -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    .venv/bin/python seed.py        # creates brgy.db with sample data
+    .venv/bin/python seed_users.py  # creates the demo logins
+    .venv/bin/python app.py
+
+Then open http://127.0.0.1:5055
+
+## Demo logins
+
+    admin       / admin123       System Administrator   all barangays
+    secretary   / secretary123   Barangay Secretary     CENTRO SUR
+    resident    / resident123    Resident               CENTRO SUR
+
+    secretary2  / secretary123   Barangay Secretary     ABARIONGAN RUAR
+    resident2   / resident123    Resident (pending)     cannot sign in until approved
+    resident3   / resident123    Resident (suspended)   cannot sign in
+
+The last three are there so the Users and Resident accounts pages have
+something to act on: sign in as `secretary` and approve `resident2`, and that
+account can sign in straight away.
+
+Resident logins are tied to a real seeded resident record, as the original
+requires: a resident account with no linked record is refused.
+
+Demo accounts for a local copy holding invented data. Do not reuse them.
+
+## What each role sees
+
+| | admin | secretary | resident |
+|---|---|---|---|
+| Dashboard, residents, households | all barangays | own barangay | — |
+| Blotter, documents, certificates | yes | own barangay | own records |
+| Resident portal (`/my`) | — | — | yes |
+| Resident accounts | any barangay | own barangay only | — |
+| Barangays, Users | yes | — | — |
+| Yearly snapshot | all + aggregate row | own barangay row | — |
+
+A secretary who tries another barangay's resident account gets 403 and the
+attempt is written to `access_log`.
+
+## Signing in and registering
+
+The signed-out pages are the PHP ones: the brand panel on the left listing what
+the system covers, and the form card on the right with the show/hide password
+button.
+
+**Register** creates a resident account with status `pending` and a linked
+resident record, exactly as `auth/register.php` does. It cannot sign in until a
+secretary approves it on Resident Accounts. The sign-in page says which it is -
+awaiting approval, not approved, or suspended - rather than a bare refusal.
+
+**Forgot password** explains that there is no mail server in this copy, so a
+one-time link is issued by staff from Users or Resident Accounts instead. In the
+PHP system that link is emailed.
+
+The sign-in card also carries a small collapsible note with the demo accounts.
+That note is not in the PHP system; it is only there because this copy ships
+with sample logins. Delete the `auth__demo` block in `templates/login.html` to
+remove it.
+
+## Themes
+
+The palette button in the top bar opens the same eight themes as the PHP
+system: Mist Blue, Slate Grey, Warm Paper, Soft Sage, Lavender, Midnight Blue,
+Graphite and Barangay Teal. The colours were already in the copied stylesheet -
+`:root` is Barangay Teal and each other theme is an `html[data-theme="<id>"]`
+block - so this only adds the picker and the boot script.
+
+The choice is kept in the browser, as `theme.php` keeps it: `bms.theme` for the
+browser (what the sign-in page shows) and `bms.theme:<userId>` per account, so
+people sharing a PC each get their own back. An inline script in `<head>`
+applies it before the page paints, so it never flashes the default first. The
+dashboard charts redraw themselves on a theme change.
+
+## Resident photos
+
+Staff can attach a photo to a resident on the Add/Edit Resident form — JPG, PNG
+or GIF, up to 10MB, the same limits as the PHP system. Photos are written to
+`uploads/residents/` beside the app, and the path is stored on the resident row.
+
+Where there is no photo the system shows the resident's initials, with a small
+male/female badge over the chip — exactly what the PHP does. The sample data
+ships with no photos, because the residents in it are invented; the PHP system's
+own `uploads/residents/` folder is empty too.
+
+Photos are personal data, so they are **not** served as static files: the
+`/uploads/residents/<file>` route requires a signed-in user, and a signed-out
+request is sent to the login page.
+
+## Password resets
+
+There is no mail server in this local copy, so the Users and Resident accounts
+pages show the one-time reset link on screen instead of emailing it - the same
+fallback the PHP pages use when mail is not configured. The link works once and
+expires after an hour.
+
+## Sample data
+
+Invented. Names, households, blotter cases and document requests are made up
+for demonstration. No real resident data is included, and none should be added
+to this copy.
+
+Re-running `seed.py` deletes `brgy.db` and rebuilds it from scratch.
+
+## Layout
+
+    app.py         routes and queries
+    auth.py        passwords, roles, access log
+    schema.sql     tables
+    auth.sql       users and access_log tables
+    seed.py        sample data
+    seed_users.py  demo logins
+    templates/     pages
+    static/        stylesheet (assets/ copied from the PHP system)

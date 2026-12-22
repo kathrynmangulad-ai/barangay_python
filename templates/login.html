@@ -1,0 +1,45 @@
+{% extends "auth_base.html" %}
+{% from "_eye.html" import eye %}
+{% block card %}
+{% if error %}
+<div class="alert alert-danger" role="alert" data-auto-dismiss="5000">{{ error }}</div>
+{% elif registered %}
+<div class="alert alert-success" role="status" data-auto-dismiss="5000">Your account has been created and is awaiting approval by your barangay secretary. You can sign in once it has been approved.</div>
+{% elif reset_done %}
+<div class="alert alert-success" role="status" data-auto-dismiss="5000">Your password has been changed. Please sign in with your new password.</div>
+{% endif %}
+
+<form method="post" class="auth__form">
+  {{ csrf_input() }}
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" type="text" name="username" required autofocus
+           autocomplete="username" value="{{ request.form.username or '' }}"
+           {% if error %}aria-invalid="true"{% endif %}>
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-affix">
+      <input id="password" type="password" name="password" required
+             autocomplete="current-password" {% if error %}aria-invalid="true"{% endif %}>
+      {{ eye('password') }}
+    </div>
+  </div>
+
+  <button class="btn btn--block" type="submit">Sign in</button>
+
+  <div class="auth__row">
+    <a class="auth__link" href="{{ url_for('forgot_password') }}">Forgot password?</a>
+  </div>
+</form>
+
+<p class="auth__alt">Don't have an account? <a class="auth__link" href="{{ url_for('register') }}">Register</a></p>
+<p class="auth__foot">Authorized personnel only. Access is restricted to registered barangay accounts.</p>
+
+<details class="auth__demo">
+  <summary>Demo accounts for this local copy</summary>
+  <p>admin / admin123 &middot; secretary / secretary123 &middot; resident / resident123<br>
+     secretary2 / secretary123 &middot; resident2 (pending) &middot; resident3 (suspended)</p>
+</details>
+{% endblock %}
